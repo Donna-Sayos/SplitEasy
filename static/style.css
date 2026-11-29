@@ -12,6 +12,74 @@
   --success: #2f6f4e;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181715;
+  --card: #22201d;
+  --card-alt: #2b2925;
+  --border: #3a3732;
+  --text: #f2efe9;
+  --muted: #a8a299;
+  --primary: #e5e0d8;
+  --primary-hover: #ffffff;
+  --accent: #33302b;
+  --danger: #e06c6c;
+  --success: #5cb88a;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] .result-box,
+[data-theme="dark"] .history-receipt-card {
+  background-color: var(--card);
+}
+
+[data-theme="dark"] .history-receipt-details {
+  background-color: #1d1b18;
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .mode-btn.active,
+[data-theme="dark"] .tip-btn.active {
+  color: #181715;
+}
+
+[data-theme="dark"] input.input-error,
+[data-theme="dark"] select.input-error {
+  background-color: #2b1d1d;
+}
+
+[data-theme="dark"] .alert.error {
+  background: #2e1b1b;
+  border-color: #6b2d2d;
+}
+
+[data-theme="dark"] .alert.success {
+  background: #192b22;
+  border-color: #2d5c45;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--card-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle-btn:hover {
+  background-color: var(--accent);
+  border-color: var(--primary);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
