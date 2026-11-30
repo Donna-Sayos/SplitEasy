@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SplitEasy — Bill & Meal Splitter</title>
+  <title>SplitEasy — Bill &amp; Meal Splitter</title>
   <script>
     (function () {
       const saved = localStorage.getItem("spliteasy_theme");
@@ -12,32 +12,29 @@
       }
     })();
   </script>
-
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body data-is-guest="{{ 'true' if is_guest else 'false' }}">
-  <nav class="navbar">
+  <header class="navbar">
     <div class="brand">SplitEasy</div>
     <div class="nav-right">
       {% if is_guest %}
         <span class="badge">Guest Mode (Calculator Only)</span>
         <a href="{{ url_for('logout') }}" class="btn-link">Log In / Sign Up</a>
       {% else %}
-        <!-- <span class="badge">Logged in: <strong>{{ user.username }}</strong> ({{ user.state_code }} {{ "%.2f"|format(user.tax_rate * 100) }}% Tax)</span> -->
-         <button type="button" id="nav-profile-btn" class="badge badge-btn" onclick="openAccountModal()" title="Account Settings">
-          {{ user.username }} ({{ user.state_code }}) ⚙
+        <button type="button" id="nav-profile-badge" class="badge badge-btn" onclick="openAccountModal()" title="Account Settings">
+          {{ user.username }} ({{ user.state_code }}) &#9881;
         </button>
         <a href="{{ url_for('logout') }}" class="btn-link">Logout</a>
       {% endif %}
-
       <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">
         🌙 Dark
       </button>
     </div>
-  </nav>
+  </header>
 
   <main class="workspace">
-    <!-- LEFT COLUMN: BILL CALCULATOR -->
+    <!-- Left Column: Bill Calculator -->
     <section class="card">
       <h2>Create a New Bill to Split</h2>
       <p class="subtext">Choose Equal or Per-Meal splitting, customize tip, and calculate immediately.</p>
@@ -45,71 +42,88 @@
       <div id="calc-alert" class="alert"></div>
 
       <div class="mode-toggle">
-        <button type="button" id="btn-mode-equal" class="mode-btn active" onclick="setSplitMode('equal')">Split Equally</button>
-        <button type="button" id="btn-mode-itemized" class="mode-btn" onclick="setSplitMode('itemized')">Split Per Meal</button>
+        <button type="button" id="btn-mode-equal" class="mode-btn active" onclick="setMode('equal')">Split Equally</button>
+        <button type="button" id="btn-mode-itemized" class="mode-btn" onclick="setMode('itemized')">Split Per Meal</button>
       </div>
 
-      <div class="form-group">
-        <label for="bill-title">Bill Title *</label>
-        <input type="text" id="bill-title" placeholder="e.g., Pizza Party, Thai Dinner" oninput="clearFieldError('bill-title'); recalculateIfVisible()" />
-        <small id="err-bill-title" class="field-error">Please enter a bill title.</small>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-title">Bill Title *</label>
+          <input type="text" id="bill-title" placeholder="e.g., Friday Pizza Night" oninput="clearFieldError(this); recalculateIfVisible()" />
+          <div id="err-bill-title" class="field-error">Please enter a bill title.</div>
+        </div>
+        <div class="form-group">
+          <label for="state-select">State Sales Tax *</label>
+          <select id="state-select" onchange="clearFieldError(this); recalculateIfVisible()">
+            <option value="" data-rate="0" {% if not user %}selected{% endif %}>Select state...</option>
+            {% for s in states %}
+              <option value="{{ s.state_code }}" data-rate="{{ s.tax_rate }}"
+                {% if user and user.state_code == s.state_code %}selected{% endif %}>
+                {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.tax_rate * 100) }}%)
+              </option>
+            {% endfor %}
+          </select>
+          <div id="err-state-select" class="field-error">Please select a state for sales tax.</div>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="state-select">State Sales Tax</label>
-        <select id="state-select" onchange="recalculateIfVisible()">
-          {% for s in states %}
-            <option
-              value="{{ s.state_code }}"
-              data-rate="{{ s.tax_rate }}"
-              {% if user and user.state_code == s.state_code %}selected{% elif not user and s.state_code == 'NY' %}selected{% endif %}
-            >
-              {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.tax_rate * 100) }}%)
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-group" id="equal-subtotal-group">
+      <div id="equal-subtotal-group" class="form-group">
         <label for="equal-subtotal">Bill Subtotal ($) *</label>
-        <input type="number" id="equal-subtotal" step="0.01" min="0" placeholder="0.00" oninput="clearFieldError('equal-subtotal'); recalculateIfVisible()" />
-        <small id="err-equal-subtotal" class="field-error">Please enter a subtotal greater than $0.00.</small>
+        <input type="number" id="equal-subtotal" step="0.01" min="0" placeholder="0.00" oninput="clearFieldError(this); recalculateIfVisible()" />
+        <div id="err-equal-subtotal" class="field-error">Please enter a subtotal greater than $0.00.</div>
       </div>
 
-      <div class="form-group hidden" id="itemized-subtotal-group">
-        <label for="itemized-subtotal-display">Calculated Bill Subtotal ($)</label>
-        <input type="text" id="itemized-subtotal-display" value="$0.00" readonly style="background: var(--card-alt); font-weight: 600;" />
-        <small id="err-itemized-subtotal" class="field-error">Add at least one item with a price greater than $0.00.</small>
+      <div id="itemized-subtotal-group" class="form-group hidden">
+        <label>Calculated Bill Subtotal ($)</label>
+        <div id="auto-subtotal-display" style="font-size: 1.15rem; font-weight: 700; padding: 6px 0;">$0.00</div>
+        <div id="err-itemized-subtotal" class="field-error">Add at least one item with a price greater than $0.00.</div>
       </div>
 
       <div class="form-group">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <label style="margin-bottom: 0;">Participants *</label>
+          <label style="margin: 0;">Participants *</label>
           <button type="button" class="btn btn-secondary btn-sm" onclick="addParticipant()">+ Add Person</button>
         </div>
-        <div id="participants-container"></div>
-        <small id="err-participants" class="field-error">Please add at least one participant and fill in all required fields.</small>
+
+        <div id="participants-container">
+          <div class="participant-box">
+            <div class="participant-header">
+              <input type="text" class="participant-name" placeholder="Person 1 name *" oninput="clearFieldError(this); recalculateIfVisible()" />
+              <button type="button" class="btn btn-secondary btn-sm item-add-btn hidden" onclick="addItemRow(this)">+ Add Item</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
+            </div>
+            <div class="items-list hidden"></div>
+          </div>
+
+          <div class="participant-box">
+            <div class="participant-header">
+              <input type="text" class="participant-name" placeholder="Person 2 name *" oninput="clearFieldError(this); recalculateIfVisible()" />
+              <button type="button" class="btn btn-secondary btn-sm item-add-btn hidden" onclick="addItemRow(this)">+ Add Item</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
+            </div>
+            <div class="items-list hidden"></div>
+          </div>
+        </div>
+        <div id="err-participants" class="field-error">Please add at least one participant and fill in all required fields.</div>
       </div>
 
       <div class="form-group">
         <label>Select Tip</label>
         <div class="tip-group">
-          <button type="button" class="tip-btn active" data-tip="15" onclick="selectTip(15, this)">15%</button>
-          <button type="button" class="tip-btn" data-tip="18" onclick="selectTip(18, this)">18%</button>
-          <button type="button" class="tip-btn" data-tip="20" onclick="selectTip(20, this)">20%</button>
-          <button type="button" class="tip-btn" id="btn-tip-custom" onclick="enableCustomTip(this)">Custom</button>
+          <button type="button" class="tip-btn active" data-tip="15" onclick="selectTip(this)">15%</button>
+          <button type="button" class="tip-btn" data-tip="18" onclick="selectTip(this)">18%</button>
+          <button type="button" class="tip-btn" data-tip="20" onclick="selectTip(this)">20%</button>
+          <button type="button" class="tip-btn" data-tip="custom" onclick="selectTip(this)">Custom</button>
         </div>
-        <div id="custom-tip-wrap" class="hidden" style="margin-top: 8px;">
-          <input type="number" id="custom-tip-input" step="0.1" min="0" placeholder="Enter custom tip %" oninput="recalculateIfVisible()" />
-        </div>
+        <input type="number" id="custom-tip-input" class="hidden" style="margin-top: 8px;" step="0.1" min="0" placeholder="Enter custom tip %" oninput="recalculateIfVisible()" />
       </div>
 
-      <!-- RECEIPT BREAKDOWN -->
+      <!-- Receipt Preview Box -->
       <div id="result-box" class="result-box hidden">
         <div class="receipt-header">
           <div class="receipt-stamp">SplitEasy Receipt</div>
-          <div class="receipt-title" id="receipt-title">Untitled Bill</div>
-          <div class="receipt-meta" id="receipt-meta">Split Equally • NY Tax (4.00%) • 2 People</div>
+          <div id="receipt-title" class="receipt-title">Untitled Bill</div>
+          <div id="receipt-meta" class="receipt-meta">Split Equally &bull; 0 People</div>
         </div>
 
         <div class="receipt-totals">
@@ -133,7 +147,6 @@
 
         <div class="receipt-section-label">Amount Owed Per Person</div>
         <div id="result-breakdown"></div>
-
         <div class="receipt-footer">THANK YOU FOR SPLITTING WITH SPLITEASY</div>
 
         <div class="receipt-actions">
@@ -151,22 +164,20 @@
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: SAVED BILLS HISTORY -->
+    <!-- Right Column: Past Bills Dashboard -->
     <section class="card">
       <h2>Previous Bills Dashboard</h2>
       {% if is_guest %}
-        <div class="locked-box" style="margin-top: 14px;">
-          <h3 style="font-size: 1rem; margin-bottom: 6px;">Saved History Unavailable in Guest Mode</h3>
-          <p class="subtext" style="margin-bottom: 14px;">
-            Create a free account to save calculated bills and look them up by exact date and time of entry.
-          </p>
-          <a href="{{ url_for('logout') }}" class="btn btn-primary" style="width: auto;">Create Account / Log In</a>
+        <div class="locked-box">
+          <h3 style="margin-bottom: 8px;">Saved History Unavailable in Guest Mode</h3>
+          <p class="subtext">Create a free account to save calculated bills and look them up by exact date and time of entry.</p>
+          <a href="{{ url_for('logout') }}?tab=signup" class="btn btn-primary" style="max-width: 240px;">Create Account / Log In</a>
         </div>
       {% else %}
         <p class="subtext">Filter your saved receipts by entry date and exact time. Click a receipt to expand details.</p>
         <div class="filter-bar">
-          <input type="date" id="filter-date" aria-label="Filter by date" />
-          <input type="time" id="filter-time" aria-label="Filter by time" />
+          <input type="date" id="filter-date" title="Filter by Date" />
+          <input type="time" id="filter-time" title="Filter by Time (HH:MM)" />
           <button type="button" class="btn btn-primary btn-sm" onclick="loadHistory()">Filter</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="resetFilters()">Reset</button>
         </div>
@@ -178,30 +189,29 @@
   </main>
 
   {% if not is_guest %}
-  <div id="account-modal" class="modal-backdrop hidden" onclick="closeAccountModal(event)">
-    <div class="modal-card" onclick="event.stopPropagation()">
+  <!-- Account Settings Modal -->
+  <div id="account-modal" class="modal-backdrop hidden" onclick="closeAccountModalOnBackdrop(event)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
       <div class="modal-header">
-        <h2>Account Settings</h2>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeAccountModal()">✕</button>
+        <h2 id="account-modal-title">Account Settings</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeAccountModal()">&times;</button>
       </div>
-      <p class="subtext">Update your username, email, default home state, or password.</p>
+      <p class="subtext" style="margin-bottom: 14px;">Update your username, email, default home state, or password.</p>
 
       <div id="account-alert" class="alert"></div>
 
-      <form id="account-form" novalidate onsubmit="handleAccountUpdate(event)">
+      <form id="account-form" onsubmit="handleAccountUpdate(event)">
         <div class="form-group">
           <label for="acc-username">Username</label>
           <input type="text" id="acc-username" value="{{ user.username }}" required />
         </div>
-
         <div class="form-group">
           <label for="acc-email">Email</label>
           <input type="email" id="acc-email" value="{{ user.email }}" required />
         </div>
-
         <div class="form-group">
           <label for="acc-state">Default Home State (Auto-Tax)</label>
-          <select id="acc-state">
+          <select id="acc-state" required>
             {% for s in states %}
               <option value="{{ s.state_code }}" {% if user.state_code == s.state_code %}selected{% endif %}>
                 {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.tax_rate * 100) }}%)
@@ -209,25 +219,20 @@
             {% endfor %}
           </select>
         </div>
-        
+
+        <hr style="border: none; border-top: 1px dashed var(--border); margin: 16px 0;" />
+        <p style="font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 10px;">Change Password (leave blank to keep current)</p>
+
         <div class="form-group">
-          <button type="button" id="toggle-password-btn" class="btn btn-secondary btn-sm" onclick="togglePasswordFields()">
-            Change Password
-          </button>
+          <label for="acc-new-password">New Password</label>
+          <input type="password" id="acc-new-password" placeholder="Minimum 6 characters" minlength="6" oninput="toggleConfirmPasswordRequired()" />
+        </div>
+        <div id="acc-confirm-group" class="form-group hidden">
+          <label for="acc-confirm-password">Confirm New Password *</label>
+          <input type="password" id="acc-confirm-password" placeholder="Re-enter new password" minlength="6" />
         </div>
 
-        <div id="password-fields-wrap" class="hidden">
-          <div class="form-group">
-            <label for="acc-new-password">New Password *</label>
-            <input type="password" id="acc-new-password" placeholder="Enter new password" />
-          </div>
-          <div class="form-group">
-            <label for="acc-confirm-password">Confirm New Password *</label>
-            <input type="password" id="acc-confirm-password" placeholder="Re-enter new password" />
-          </div>
-        </div>
-
-        <div class="action-row">
+        <div class="action-row" style="margin-top: 16px;">
           <button type="button" class="btn btn-secondary" onclick="closeAccountModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
@@ -240,10 +245,28 @@
     const IS_GUEST = document.body.dataset.isGuest === "true";
     let splitMode = "equal";
     let selectedTip = 15;
-    let isCustomTip = false;
     let lastCalculation = null;
 
-    function showCalcAlert(msg, type = "error") {
+    function syncThemeButton() {
+      const btn = document.getElementById("theme-toggle-btn");
+      if (!btn) return;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      btn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const nextTheme = isDark ? "light" : "dark";
+      if (nextTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      localStorage.setItem("spliteasy_theme", nextTheme);
+      syncThemeButton();
+    }
+
+    function showCalcAlert(msg, type) {
       const box = document.getElementById("calc-alert");
       box.textContent = msg;
       box.className = "alert " + type;
@@ -255,247 +278,238 @@
       box.className = "alert";
     }
 
-    function clearFieldError(fieldId) {
-      const input = document.getElementById(fieldId);
-      const err = document.getElementById("err-" + fieldId);
-      if (input) input.classList.remove("input-error");
-      if (err) err.classList.remove("visible");
+    function setFieldError(inputEl, errorId, hasError) {
+      if (inputEl) {
+        inputEl.classList.toggle("input-error", hasError);
+      }
+      if (errorId) {
+        const errEl = document.getElementById(errorId);
+        if (errEl) errEl.classList.toggle("visible", hasError);
+      }
     }
 
-    function clearAllErrors() {
-      clearCalcAlert();
+    function clearFieldError(inputEl) {
+      if (!inputEl) return;
+      inputEl.classList.remove("input-error");
+      const group = inputEl.closest(".form-group");
+      if (group) {
+        const errEl = group.querySelector(".field-error");
+        if (errEl) errEl.classList.remove("visible");
+      }
+    }
+
+    function clearAllValidationErrors() {
       document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
       document.querySelectorAll(".field-error").forEach(el => el.classList.remove("visible"));
-      document.querySelectorAll(".inline-part-err, .inline-item-err").forEach(el => el.remove());
+      clearCalcAlert();
     }
 
-    function setSplitMode(mode) {
+    function setMode(mode) {
       splitMode = mode;
+      clearAllValidationErrors();
       document.getElementById("btn-mode-equal").classList.toggle("active", mode === "equal");
       document.getElementById("btn-mode-itemized").classList.toggle("active", mode === "itemized");
-      document.getElementById("equal-subtotal-group").classList.toggle("hidden", mode === "itemized");
-      document.getElementById("itemized-subtotal-group").classList.toggle("hidden", mode === "equal");
 
-      document.querySelectorAll(".participant-items-wrap").forEach(wrap => {
-        wrap.classList.toggle("hidden", mode === "equal");
-        if (mode === "itemized" && wrap.querySelectorAll(".item-row").length === 0) {
-          const addBtn = wrap.querySelector("button");
-          if (addBtn) addItemRow(addBtn);
+      document.getElementById("equal-subtotal-group").classList.toggle("hidden", mode !== "equal");
+      document.getElementById("itemized-subtotal-group").classList.toggle("hidden", mode !== "itemized");
+
+      document.querySelectorAll(".item-add-btn").forEach(btn => {
+        btn.classList.toggle("hidden", mode !== "itemized");
+      });
+
+      document.querySelectorAll(".items-list").forEach(list => {
+        list.classList.toggle("hidden", mode !== "itemized");
+        if (mode === "itemized" && list.children.length === 0) {
+          addItemRowToContainer(list);
         }
       });
 
-      clearAllErrors();
-      updateItemizedSubtotal();
+      updateAutoSubtotal();
       recalculateIfVisible();
     }
 
-    function updateParticipantNumbers() {
-      const boxes = document.querySelectorAll("#participants-container .participant-box");
-      boxes.forEach((box, index) => {
-        const nameInput = box.querySelector(".participant-name");
-        if (nameInput) {
-          nameInput.placeholder = `Person ${index + 1} Name`;
-        }
-      });
-    }
-
-    function updateItemizedSubtotal() {
-      let sum = 0;
-      document.querySelectorAll("#participants-container .item-price").forEach(inp => {
-        const val = parseFloat(inp.value);
-        if (!isNaN(val) && val > 0) sum += val;
-      });
-      const disp = document.getElementById("itemized-subtotal-display");
-      if (disp) disp.value = `$${sum.toFixed(2)}`;
-      return +sum.toFixed(2);
-    }
-
-    function addParticipant(defaultName = "") {
+    function addParticipant() {
       const container = document.getElementById("participants-container");
+      const count = container.children.length + 1;
       const box = document.createElement("div");
       box.className = "participant-box";
 
-      const itemsHiddenClass = splitMode === "itemized" ? "" : "hidden";
-
+      const isItemized = splitMode === "itemized";
       box.innerHTML = `
         <div class="participant-header">
-          <input type="text" class="participant-name" value="${escapeHtml(defaultName)}" placeholder="Person Name" oninput="this.classList.remove('input-error'); const e = this.closest('.participant-box').querySelector('.inline-part-err'); if (e) e.remove(); recalculateIfVisible();" />
-          <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)" title="Remove Person">✕</button>
+          <input type="text" class="participant-name" placeholder="Person ${count} name *" oninput="clearFieldError(this); recalculateIfVisible()" />
+          <button type="button" class="btn btn-secondary btn-sm item-add-btn ${isItemized ? "" : "hidden"}" onclick="addItemRow(this)">+ Add Item</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
         </div>
-        <div class="participant-items-wrap ${itemsHiddenClass}" style="margin-top: 8px;">
-          <div class="items-list"></div>
-          <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 6px;" onclick="addItemRow(this)">+ Add Food / Drink</button>
-        </div>
+        <div class="items-list ${isItemized ? "" : "hidden"}"></div>
       `;
-
       container.appendChild(box);
-      updateParticipantNumbers();
 
-      const partErr = document.getElementById("err-participants");
-      if (partErr) partErr.classList.remove("visible");
-
-      if (splitMode === "itemized") {
-        const addBtn = box.querySelector(".participant-items-wrap button");
-        addItemRow(addBtn);
+      if (isItemized) {
+        addItemRowToContainer(box.querySelector(".items-list"), false);
       }
 
+      clearFieldError(document.getElementById("participants-container"));
+      box.querySelector(".participant-name").focus();
       recalculateIfVisible();
-
-      const nameInput = box.querySelector(".participant-name");
-      if (nameInput) {
-        nameInput.focus();
-      }
     }
 
     function removeParticipant(btn) {
-      const box = btn.closest(".participant-box");
-      if (box) {
-        box.remove();
-        updateParticipantNumbers();
-        updateItemizedSubtotal();
-        recalculateIfVisible();
+      const container = document.getElementById("participants-container");
+      if (container.children.length <= 1) {
+        showCalcAlert("At least one participant is required.", "error");
+        return;
       }
-    }
-
-    function addItemRow(btn) {
-      const box = btn.closest(".participant-box");
-      const itemsWrap = box.querySelector(".items-list");
-
-      const row = document.createElement("div");
-      row.className = "item-row";
-      row.innerHTML = `
-        <input type="text" class="item-name" placeholder="Item (e.g. Burger)" oninput="clearFieldError(this); recalculateIfVisible()" />
-        <input type="number" class="item-price" placeholder="0.00" step="0.01" min="0" oninput="clearFieldError(this); recalculateIfVisible()" />
-        <button type="button" class="btn btn-secondary btn-sm" onclick="removeItemRow(this)">✕</button>
-      `;
-
-      itemsWrap.appendChild(row);
-      row.querySelector(".item-name").focus();
-    }
-
-    function removeItemRow(btn) {
-      const row = btn.closest(".item-row");
-      if (row) {
-        row.remove();
-        updateItemizedSubtotal();
-        recalculateIfVisible();
-      }
-    }
-
-    function selectTip(pct, btn) {
-      isCustomTip = false;
-      selectedTip = pct;
-      document.getElementById("custom-tip-wrap").classList.add("hidden");
-      document.querySelectorAll(".tip-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+      btn.closest(".participant-box").remove();
+      updateAutoSubtotal();
       recalculateIfVisible();
     }
 
-    function enableCustomTip(btn) {
-      isCustomTip = true;
+    function addItemRow(btn) {
+      const list = btn.closest(".participant-box").querySelector(".items-list");
+      addItemRowToContainer(list, true);
+    }
+
+    function addItemRowToContainer(list, shouldFocus = false) {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `
+        <input type="text" class="item-name" placeholder="Meal / Drink name *" oninput="clearFieldError(this); recalculateIfVisible()" />
+        <input type="number" class="item-price" step="0.01" min="0" placeholder="Price ($)" oninput="clearFieldError(this); updateAutoSubtotal(); recalculateIfVisible()" />
+        <button type="button" class="btn btn-secondary btn-sm" onclick="removeItemRow(this)">&times;</button>
+      `;
+      list.appendChild(row);
+      if (shouldFocus) {
+        row.querySelector(".item-name").focus();
+      }
+    }
+
+    function removeItemRow(btn) {
+      const list = btn.closest(".items-list");
+      if (list.children.length <= 1) return;
+      btn.closest(".item-row").remove();
+      updateAutoSubtotal();
+      recalculateIfVisible();
+    }
+
+    function updateAutoSubtotal() {
+      if (splitMode !== "itemized") return 0;
+      let total = 0;
+      document.querySelectorAll(".item-price").forEach(inp => {
+        const val = parseFloat(inp.value);
+        if (!isNaN(val) && val > 0) total += val;
+      });
+      document.getElementById("auto-subtotal-display").textContent = `$${total.toFixed(2)}`;
+      return total;
+    }
+
+    function selectTip(btn) {
       document.querySelectorAll(".tip-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      document.getElementById("custom-tip-wrap").classList.remove("hidden");
-      document.getElementById("custom-tip-input").focus();
+      const val = btn.dataset.tip;
+      const customInput = document.getElementById("custom-tip-input");
+      if (val === "custom") {
+        selectedTip = "custom";
+        customInput.classList.remove("hidden");
+        customInput.focus();
+      } else {
+        selectedTip = parseFloat(val);
+        customInput.classList.add("hidden");
+      }
       recalculateIfVisible();
     }
 
     function getActiveTipPercent() {
-      if (!isCustomTip) return selectedTip;
-      const val = parseFloat(document.getElementById("custom-tip-input").value);
-      return isNaN(val) || val < 0 ? 0 : val;
+      if (selectedTip === "custom") {
+        const val = parseFloat(document.getElementById("custom-tip-input").value);
+        return isNaN(val) || val < 0 ? 0 : val;
+      }
+      return selectedTip;
     }
 
     function validateRequiredFields() {
-      clearAllErrors();
-      let isValid = true;
+      clearAllValidationErrors();
+      let valid = true;
+      let firstInvalid = null;
 
       const titleInput = document.getElementById("bill-title");
       if (!titleInput.value.trim()) {
-        titleInput.classList.add("input-error");
-        document.getElementById("err-bill-title").classList.add("visible");
-        isValid = false;
+        setFieldError(titleInput, "err-bill-title", true);
+        if (!firstInvalid) firstInvalid = titleInput;
+        valid = false;
+      }
+
+      const stateSelect = document.getElementById("state-select");
+      if (!stateSelect.value) {
+        setFieldError(stateSelect, "err-state-select", true);
+        if (!firstInvalid) firstInvalid = stateSelect;
+        valid = false;
       }
 
       const boxes = document.querySelectorAll("#participants-container .participant-box");
-      const partErr = document.getElementById("err-participants");
-
       if (boxes.length === 0) {
-        partErr.textContent = "Please add at least one participant.";
-        partErr.classList.add("visible");
-        isValid = false;
+        setFieldError(null, "err-participants", true);
+        valid = false;
       }
-
-      boxes.forEach((box, idx) => {
-        const nameInput = box.querySelector(".participant-name");
-        if (!nameInput.value.trim()) {
-          nameInput.classList.add("input-error");
-          const msg = document.createElement("small");
-          msg.className = "field-error visible inline-part-err";
-          msg.textContent = `Please enter a name for Person ${idx + 1}.`;
-          box.querySelector(".participant-header").insertAdjacentElement("afterend", msg);
-          isValid = false;
-        }
-
-        if (splitMode === "itemized") {
-          const itemRows = box.querySelectorAll(".item-row");
-          if (itemRows.length === 0) {
-            const msg = document.createElement("small");
-            msg.className = "field-error visible inline-item-err";
-            msg.textContent = "Please add at least one food or drink item.";
-            box.querySelector(".participant-items-wrap").appendChild(msg);
-            isValid = false;
-          } else {
-            itemRows.forEach(row => {
-              const iName = row.querySelector(".item-name");
-              const iPrice = row.querySelector(".item-price");
-              const priceVal = parseFloat(iPrice.value);
-              let rowInvalid = false;
-
-              if (!iName.value.trim()) {
-                iName.classList.add("input-error");
-                rowInvalid = true;
-              }
-              if (isNaN(priceVal) || priceVal <= 0) {
-                iPrice.classList.add("input-error");
-                rowInvalid = true;
-              }
-              if (rowInvalid && !box.querySelector(".inline-item-err")) {
-                const msg = document.createElement("small");
-                msg.className = "field-error visible inline-item-err";
-                msg.textContent = "Please enter an item name and price greater than $0.00.";
-                box.querySelector(".participant-items-wrap").appendChild(msg);
-                isValid = false;
-              }
-            });
-          }
-        }
-      });
 
       if (splitMode === "equal") {
         const subInput = document.getElementById("equal-subtotal");
         const subVal = parseFloat(subInput.value);
         if (isNaN(subVal) || subVal <= 0) {
-          subInput.classList.add("input-error");
-          document.getElementById("err-equal-subtotal").classList.add("visible");
-          isValid = false;
+          setFieldError(subInput, "err-equal-subtotal", true);
+          if (!firstInvalid) firstInvalid = subInput;
+          valid = false;
         }
       } else {
-        const itemSub = updateItemizedSubtotal();
-        if (itemSub <= 0) {
-          document.getElementById("itemized-subtotal-display").classList.add("input-error");
-          document.getElementById("err-itemized-subtotal").classList.add("visible");
-          isValid = false;
+        let totalItemSub = 0;
+        boxes.forEach(box => {
+          box.querySelectorAll(".item-row").forEach(row => {
+            const iName = row.querySelector(".item-name");
+            const iPrice = row.querySelector(".item-price");
+            const priceVal = parseFloat(iPrice.value);
+
+            if (!iName.value.trim()) {
+              setFieldError(iName, "err-participants", true);
+              if (!firstInvalid) firstInvalid = iName;
+              valid = false;
+            }
+            if (isNaN(priceVal) || priceVal <= 0) {
+              setFieldError(iPrice, "err-participants", true);
+              if (!firstInvalid) firstInvalid = iPrice;
+              valid = false;
+            } else {
+              totalItemSub += priceVal;
+            }
+          });
+        });
+
+        if (totalItemSub <= 0) {
+          setFieldError(null, "err-itemized-subtotal", true);
+          valid = false;
         }
       }
 
-      return isValid;
+      boxes.forEach(box => {
+        const nameInput = box.querySelector(".participant-name");
+        if (!nameInput.value.trim()) {
+          setFieldError(nameInput, "err-participants", true);
+          if (!firstInvalid) firstInvalid = nameInput;
+          valid = false;
+        }
+      });
+
+      if (!valid && firstInvalid) {
+        firstInvalid.focus();
+      }
+
+      return valid;
     }
 
     function recalculateIfVisible() {
-      const resultBox = document.getElementById("result-box");
-      if (!resultBox || resultBox.classList.contains("hidden")) return;
-      calculateSplit(false);
+      const box = document.getElementById("result-box");
+      if (!box.classList.contains("hidden")) {
+        calculateSplit(false);
+      }
     }
 
     function calculateSplit(showErrors = true) {
@@ -512,6 +526,8 @@
       const billTitle = document.getElementById("bill-title").value.trim() || "Untitled Bill";
       const stateSelect = document.getElementById("state-select");
       const stateCode = stateSelect.value;
+      if (!stateCode) return null;
+
       const taxRate = parseFloat(stateSelect.selectedOptions[0].dataset.rate || "0");
       const tipPercent = getActiveTipPercent();
 
@@ -656,24 +672,6 @@
       document.getElementById("result-box").classList.remove("hidden");
     }
 
-    function resetBillForm() {
-      document.getElementById("bill-title").value = "";
-      document.getElementById("equal-subtotal").value = "";
-      document.getElementById("participants-container").innerHTML = "";
-      updateItemizedSubtotal();
-
-      const defaultTipBtn = document.querySelector('.tip-btn[data-tip="15"]');
-      if (defaultTipBtn) {
-        selectTip(15, defaultTipBtn);
-      }
-      const customTipInput = document.getElementById("custom-tip-input");
-      if (customTipInput) customTipInput.value = "";
-
-      const resultBox = document.getElementById("result-box");
-      if (resultBox) resultBox.classList.add("hidden");
-      lastCalculation = null;
-    }
-
     async function copyReceiptSummary(calc, btnEl) {
       if (!calc) return;
 
@@ -764,27 +762,30 @@
       const calc = calculateSplit(true);
       if (!calc) return;
 
-      const res = await fetch("/api/bills", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(calc)
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        resetBillForm();
-        showCalcAlert("Bill saved to your history!", "success");
-        loadHistory();
-      } else {
-        showCalcAlert(data.error || "Could not save bill.", "error");
+      try {
+        const res = await fetch("/api/bills", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(calc)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showCalcAlert("Bill saved to your dashboard history.", "success");
+          loadHistory();
+        } else {
+          showCalcAlert(data.error || "Could not save bill.", "error");
+        }
+      } catch (err) {
+        showCalcAlert("Network error while saving bill.", "error");
       }
     }
 
-    function formatReceiptDate(ts) {
-      if (!ts) return "";
-      const parsed = new Date(ts.replace(" ", "T"));
-      if (isNaN(parsed.getTime())) return ts;
-      return parsed.toLocaleString("en-US", {
+    function formatReceiptDate(isoString) {
+      if (!isoString) return "";
+      const normalized = isoString.replace(" ", "T");
+      const d = new Date(normalized);
+      if (isNaN(d.getTime())) return isoString;
+      return d.toLocaleString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -880,7 +881,7 @@
                   <h3 class="history-title">${escapeHtml(b.bill_title)}</h3>
                   <span class="history-mode-badge">${modeLabel}</span>
                 </div>
-                <div class="history-date">${escapeHtml(niceDate)} • ${peopleCount}</div>
+                <div class="history-date">${escapeHtml(niceDate)} &bull; ${peopleCount}</div>
               </div>
 
               <div class="history-summary-right">
@@ -888,7 +889,7 @@
                   <span class="history-total-label">TOTAL</span>
                   <span class="history-total-val">$${Number(b.total_amount).toFixed(2)}</span>
                 </div>
-                <span class="history-chevron" aria-hidden="true">▾</span>
+                <span class="history-chevron" aria-hidden="true">&#9662;</span>
               </div>
             </div>
 
@@ -932,183 +933,6 @@
       loadHistory();
     }
 
-    /* ACCOUNT MODAL */
-    let isChangingPassword = false;
-    let isUpdatingAccount = false;
-    let originalAccount = { username: "", email: "", state_code: "" };
-
-    function togglePasswordFields(forceState = null) {
-      isChangingPassword = forceState !== null ? forceState : !isChangingPassword;
-      const wrap = document.getElementById("password-fields-wrap");
-      const btn = document.getElementById("toggle-password-btn");
-      const newInput = document.getElementById("acc-new-password");
-      const confirmInput = document.getElementById("acc-confirm-password");
-
-      wrap.classList.toggle("hidden", !isChangingPassword);
-      btn.textContent = isChangingPassword ? "Cancel Password Change" : "Change Password";
-
-      if (!isChangingPassword) {
-        newInput.value = "";
-        confirmInput.value = "";
-      } else {
-        newInput.focus();
-      }
-    }
-
-    function openAccountModal() {
-      const alertBox = document.getElementById("account-alert");
-      if (alertBox) {
-        alertBox.textContent = "";
-        alertBox.className = "alert";
-      }
-
-      originalAccount = {
-        username: document.getElementById("acc-username").value.trim(),
-        email: document.getElementById("acc-email").value.trim().toLowerCase(),
-        state_code: document.getElementById("acc-state").value
-      };
-
-      togglePasswordFields(false);
-      document.getElementById("account-modal").classList.remove("hidden");
-    }
-
-    function closeAccountModal(e) {
-      if (e && e.target !== e.currentTarget) return;
-      document.getElementById("account-modal").classList.add("hidden");
-    }
-
-    async function handleAccountUpdate(e) {
-      e.preventDefault();
-      if (isUpdatingAccount) return;
-
-      const alertBox = document.getElementById("account-alert");
-      const submitBtn = e.target.querySelector('button[type="submit"]');
-
-      const payload = {
-        username: document.getElementById("acc-username").value.trim(),
-        email: document.getElementById("acc-email").value.trim(),
-        state_code: document.getElementById("acc-state").value,
-        change_password: isChangingPassword,
-        new_password: document.getElementById("acc-new-password").value,
-        confirm_password: document.getElementById("acc-confirm-password").value
-      };
-
-      // Required fields
-      if (!payload.username || !payload.email || !payload.state_code) {
-        alertBox.textContent = "Username, email, and home state are required.";
-        alertBox.className = "alert error";
-        return;
-      }
-
-      // skip API if nothing changed
-      const isUnchanged =
-        payload.username === originalAccount.username &&
-        payload.email.toLowerCase() === originalAccount.email &&
-        payload.state_code === originalAccount.state_code &&
-        !isChangingPassword;
-
-      if (isUnchanged) {
-        alertBox.textContent = "No changes were made.";
-        alertBox.className = "alert error";
-        return;
-      }
-
-      // New password + confirm validation
-      if (isChangingPassword) {
-        if (!payload.new_password.trim() || !payload.confirm_password.trim()) {
-          alertBox.textContent = "Please fill out both password fields.";
-          alertBox.className = "alert error";
-          return;
-        }
-        if (payload.new_password !== payload.confirm_password) {
-          alertBox.textContent = "Passwords do not match.";
-          alertBox.className = "alert error";
-          return;
-        }
-      }
-
-      // Invoke PUT /api/account
-      isUpdatingAccount = true;
-      if (submitBtn) submitBtn.textContent = "Saving...";
-
-      try {
-        const res = await fetch("/api/account", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-          originalAccount = {
-            username: data.user.username,
-            email: data.user.email.toLowerCase(),
-            state_code: data.user.state_code
-          };
-
-          const badgeBtn = document.getElementById("nav-profile-btn");
-          if (badgeBtn) {
-            badgeBtn.textContent = `${data.user.username} (${data.user.state_code}) ⚙`;
-          }
-          const stateSelect = document.getElementById("state-select");
-          if (stateSelect) {
-            stateSelect.value = data.user.state_code;
-            recalculateIfVisible();
-          }
-
-          alertBox.textContent = data.message || "Account updated!";
-          alertBox.className = "alert success";
-          togglePasswordFields(false);
-        } else {
-          alertBox.textContent = data.error || "Could not update account.";
-          alertBox.className = "alert error";
-        }
-      } catch (err) {
-        alertBox.textContent = "Network error. Please try again.";
-        alertBox.className = "alert error";
-      } finally {
-        isUpdatingAccount = false;
-        if (submitBtn) submitBtn.textContent = "Save Changes";
-      }
-    }
-
-    /* STATE Detector */
-    function applyStateIfValid(stateCode) {
-      if (!stateCode) return;
-      const stateSelect = document.getElementById("state-select");
-      if (!stateSelect) return;
-
-      const optionExists = Array.from(stateSelect.options).some(
-        opt => opt.value === stateCode
-      );
-      if (optionExists) {
-        stateSelect.value = stateCode;
-        recalculateIfVisible();
-      }
-    }
-
-    async function detectGuestState() {
-      if (!IS_GUEST) return;
-
-      const cachedState = sessionStorage.getItem("spliteasy_detected_state");
-      if (cachedState) {
-        applyStateIfValid(cachedState);
-        return;
-      }
-
-      try {
-        const res = await fetch("https://ipapi.co/json/");
-        if (!res.ok) return;
-        const data = await res.json();
-
-        if (data.country_code === "US" && data.region_code) {
-          sessionStorage.setItem("spliteasy_detected_state", data.region_code);
-          applyStateIfValid(data.region_code);
-        }
-      } catch (err) {
-      }
-    }
-
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&amp;")
@@ -1117,30 +941,97 @@
         .replace(/"/g, "&quot;");
     }
 
-    function syncThemeButton() {
-      const btn = document.getElementById("theme-toggle-btn");
-      if (!btn) return;
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      btn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    function openAccountModal() {
+      const modal = document.getElementById("account-modal");
+      if (!modal) return;
+      const alertBox = document.getElementById("account-alert");
+      alertBox.textContent = "";
+      alertBox.className = "alert";
+      document.getElementById("acc-new-password").value = "";
+      document.getElementById("acc-confirm-password").value = "";
+      toggleConfirmPasswordRequired();
+      modal.classList.remove("hidden");
     }
 
-    function toggleTheme() {
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      const nextTheme = isDark ? "light" : "dark";
-      if (nextTheme === "dark") {
-        document.documentElement.setAttribute("data-theme", "dark");
-      } else {
-        document.documentElement.removeAttribute("data-theme");
+    function closeAccountModal() {
+      const modal = document.getElementById("account-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function closeAccountModalOnBackdrop(e) {
+      if (e.target.id === "account-modal") {
+        closeAccountModal();
       }
-      localStorage.setItem("spliteasy_theme", nextTheme);
-      syncThemeButton();
     }
 
-    document.addEventListener("DOMContentLoaded", syncThemeButton);
-    document.addEventListener("DOMContentLoaded", () => {
-      if (IS_GUEST) {
-        detectGuestState();
+    function toggleConfirmPasswordRequired() {
+      const newPwd = document.getElementById("acc-new-password").value;
+      const confirmGroup = document.getElementById("acc-confirm-group");
+      const confirmInput = document.getElementById("acc-confirm-password");
+      if (newPwd.length > 0) {
+        confirmGroup.classList.remove("hidden");
+        confirmInput.required = true;
       } else {
+        confirmGroup.classList.add("hidden");
+        confirmInput.required = false;
+        confirmInput.value = "";
+      }
+    }
+
+    async function handleAccountUpdate(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById("account-alert");
+      alertBox.textContent = "";
+      alertBox.className = "alert";
+
+      const username = document.getElementById("acc-username").value.trim();
+      const email = document.getElementById("acc-email").value.trim();
+      const state_code = document.getElementById("acc-state").value;
+      const new_password = document.getElementById("acc-new-password").value;
+      const confirm_password = document.getElementById("acc-confirm-password").value;
+
+      if (new_password && new_password !== confirm_password) {
+        alertBox.textContent = "New password and confirmation do not match.";
+        alertBox.className = "alert error";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/account", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, state_code, new_password, confirm_password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alertBox.textContent = data.message || "Account updated.";
+          alertBox.className = "alert success";
+
+          const badge = document.getElementById("nav-profile-badge");
+          if (badge) badge.textContent = `${data.user.username} (${data.user.state_code}) ⚙`;
+
+          const stateSelect = document.getElementById("state-select");
+          if (stateSelect) {
+            stateSelect.value = data.user.state_code;
+            recalculateIfVisible();
+          }
+
+          document.getElementById("acc-new-password").value = "";
+          document.getElementById("acc-confirm-password").value = "";
+          toggleConfirmPasswordRequired();
+        } else {
+          alertBox.textContent = data.error || "Could not update account.";
+          alertBox.className = "alert error";
+        }
+      } catch (err) {
+        alertBox.textContent = "Network error. Please try again.";
+        alertBox.className = "alert error";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      syncThemeButton();
+      if (!IS_GUEST) {
         loadHistory();
       }
     });

@@ -4,10 +4,14 @@ from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 
 app = Flask(__name__)
-app.secret_key = "spliteasy-secret-key-change-in-prod"
+app.secret_key = os.environ.get("SPLITEASY_SECRET_KEY", "spliteasy-secret-key-change-in-prod")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "spliteasy.db")
+
+if not os.path.exists(DB_PATH):
+    from init_db import init_db
+    init_db()
 
 
 def get_db():
@@ -137,6 +141,7 @@ def api_login():
     session["user_id"] = user["user_id"]
     return jsonify({"message": "Logged in", "redirect": url_for("splitter")}), 200
 
+
 @app.route("/api/account", methods=["PUT"])
 def api_update_account():
     if "user_id" not in session:
@@ -207,6 +212,7 @@ def api_update_account():
             "state_code": state_code
         }
     }), 200
+
 
 @app.route("/api/bills", methods=["GET"])
 def api_get_bills():
@@ -299,10 +305,12 @@ def api_create_bill():
         tax_amount = round(subtotal * tax_rate, 2)
         tip_amount = round(subtotal * (tip_percent / 100.0), 2)
         total_amount = round(subtotal + tax_amount + tip_amount, 2)
-        shared_extras = (tax_amount + tip_amount) / num_people
 
         for p in participants:
-            p["owed_amount"] = round(p["person_sub"] + shared_extras, 2)
+            ratio = (p["person_sub"] / subtotal) if subtotal > 0 else 0.0
+            tax_share = round(tax_amount * ratio, 2)
+            tip_share = round(tip_amount * ratio, 2)
+            p["owed_amount"] = round(p["person_sub"] + tax_share + tip_share, 2)
 
     entry_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -348,7 +356,4 @@ def api_create_bill():
 
 
 if __name__ == "__main__":
-    if not os.path.exists(DB_PATH):
-        from init_db import init_db
-        init_db()
     app.run(debug=True)
