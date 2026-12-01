@@ -15,15 +15,15 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body data-is-guest="{{ 'true' if is_guest else 'false' }}">
-  <header class="navbar">
+  <nav class="navbar">
     <div class="brand">SplitEasy</div>
     <div class="nav-right">
       {% if is_guest %}
         <span class="badge">Guest Mode (Calculator Only)</span>
         <a href="{{ url_for('logout') }}" class="btn-link">Log In / Sign Up</a>
       {% else %}
-        <button type="button" id="nav-profile-badge" class="badge badge-btn" onclick="openAccountModal()" title="Account Settings">
-          {{ user.username }} ({{ user.state_code }}) &#9881;
+        <button type="button" id="profile-badge-btn" class="badge badge-btn" onclick="openAccountModal()" title="Account Settings">
+          {{ user.user_username }} ({{ user.state_code }}) ⚙
         </button>
         <a href="{{ url_for('logout') }}" class="btn-link">Logout</a>
       {% endif %}
@@ -31,15 +31,13 @@
         🌙 Dark
       </button>
     </div>
-  </header>
+  </nav>
 
   <main class="workspace">
-    <!-- Left Column: Bill Calculator -->
+    <!-- Left Column: Bill Splitter Calculator -->
     <section class="card">
       <h2>Create a New Bill to Split</h2>
       <p class="subtext">Choose Equal or Per-Meal splitting, customize tip, and calculate immediately.</p>
-
-      <div id="calc-alert" class="alert"></div>
 
       <div class="mode-toggle">
         <button type="button" id="btn-mode-equal" class="mode-btn active" onclick="setMode('equal')">Split Equally</button>
@@ -57,9 +55,9 @@
           <select id="state-select" onchange="clearFieldError(this); recalculateIfVisible()">
             <option value="" data-rate="0" {% if not user %}selected{% endif %}>Select state...</option>
             {% for s in states %}
-              <option value="{{ s.state_code }}" data-rate="{{ s.tax_rate }}"
+              <option value="{{ s.state_code }}" data-rate="{{ s.state_tax_rate }}"
                 {% if user and user.state_code == s.state_code %}selected{% endif %}>
-                {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.tax_rate * 100) }}%)
+                {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.state_tax_rate * 100) }}%)
               </option>
             {% endfor %}
           </select>
@@ -67,63 +65,67 @@
         </div>
       </div>
 
+      <!-- Equal Mode Subtotal -->
       <div id="equal-subtotal-group" class="form-group">
         <label for="equal-subtotal">Bill Subtotal ($) *</label>
-        <input type="number" id="equal-subtotal" step="0.01" min="0" placeholder="0.00" oninput="clearFieldError(this); recalculateIfVisible()" />
+        <input type="number" id="equal-subtotal" step="0.01" min="0" placeholder="80.00" oninput="clearFieldError(this); recalculateIfVisible()" />
         <div id="err-equal-subtotal" class="field-error">Please enter a subtotal greater than $0.00.</div>
       </div>
 
+      <!-- Itemized Mode Auto Subtotal -->
       <div id="itemized-subtotal-group" class="form-group hidden">
         <label>Calculated Bill Subtotal ($)</label>
-        <div id="auto-subtotal-display" style="font-size: 1.15rem; font-weight: 700; padding: 6px 0;">$0.00</div>
+        <input type="text" id="itemized-subtotal-display" value="$0.00" readonly />
         <div id="err-itemized-subtotal" class="field-error">Add at least one item with a price greater than $0.00.</div>
       </div>
 
+      <!-- Participants -->
       <div class="form-group">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <label style="margin: 0;">Participants *</label>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label style="margin:0;">Participants *</label>
           <button type="button" class="btn btn-secondary btn-sm" onclick="addParticipant()">+ Add Person</button>
         </div>
-
         <div id="participants-container">
           <div class="participant-box">
             <div class="participant-header">
-              <input type="text" class="participant-name" placeholder="Person 1 name *" oninput="clearFieldError(this); recalculateIfVisible()" />
-              <button type="button" class="btn btn-secondary btn-sm item-add-btn hidden" onclick="addItemRow(this)">+ Add Item</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
+              <input type="text" class="participant-name" placeholder="Person 1 Name" oninput="clearFieldError(this); recalculateIfVisible()" />
+              <button type="button" class="btn btn-secondary btn-sm itemized-only hidden" onclick="addItemRow(this)">+ Add Item</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
             </div>
-            <div class="items-list hidden"></div>
+            <div class="items-list itemized-only hidden"></div>
           </div>
-
           <div class="participant-box">
             <div class="participant-header">
-              <input type="text" class="participant-name" placeholder="Person 2 name *" oninput="clearFieldError(this); recalculateIfVisible()" />
-              <button type="button" class="btn btn-secondary btn-sm item-add-btn hidden" onclick="addItemRow(this)">+ Add Item</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
+              <input type="text" class="participant-name" placeholder="Person 2 Name" oninput="clearFieldError(this); recalculateIfVisible()" />
+              <button type="button" class="btn btn-secondary btn-sm itemized-only hidden" onclick="addItemRow(this)">+ Add Item</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
             </div>
-            <div class="items-list hidden"></div>
+            <div class="items-list itemized-only hidden"></div>
           </div>
         </div>
         <div id="err-participants" class="field-error">Please add at least one participant and fill in all required fields.</div>
       </div>
 
+      <!-- Tip Selection -->
       <div class="form-group">
         <label>Select Tip</label>
         <div class="tip-group">
-          <button type="button" class="tip-btn active" data-tip="15" onclick="selectTip(this)">15%</button>
-          <button type="button" class="tip-btn" data-tip="18" onclick="selectTip(this)">18%</button>
-          <button type="button" class="tip-btn" data-tip="20" onclick="selectTip(this)">20%</button>
-          <button type="button" class="tip-btn" data-tip="custom" onclick="selectTip(this)">Custom</button>
+          <button type="button" class="tip-btn active" data-tip="15" onclick="selectTip(this, 15)">15%</button>
+          <button type="button" class="tip-btn" data-tip="18" onclick="selectTip(this, 18)">18%</button>
+          <button type="button" class="tip-btn" data-tip="20" onclick="selectTip(this, 20)">20%</button>
+          <button type="button" class="tip-btn" data-tip="custom" onclick="selectTip(this, 'custom')">Custom</button>
         </div>
-        <input type="number" id="custom-tip-input" class="hidden" style="margin-top: 8px;" step="0.1" min="0" placeholder="Enter custom tip %" oninput="recalculateIfVisible()" />
+        <div id="custom-tip-group" class="hidden" style="margin-top:8px;">
+          <input type="number" id="custom-tip-input" step="0.1" min="0" placeholder="Enter custom tip % (e.g., 22)" oninput="recalculateIfVisible()" />
+        </div>
       </div>
 
-      <!-- Receipt Preview Box -->
+      <!-- Receipt Output Box -->
       <div id="result-box" class="result-box hidden">
         <div class="receipt-header">
           <div class="receipt-stamp">SplitEasy Receipt</div>
           <div id="receipt-title" class="receipt-title">Untitled Bill</div>
-          <div id="receipt-meta" class="receipt-meta">Split Equally &bull; 0 People</div>
+          <div id="receipt-meta" class="receipt-meta">Split Equally • 0 People</div>
         </div>
 
         <div class="receipt-totals">
@@ -147,6 +149,7 @@
 
         <div class="receipt-section-label">Amount Owed Per Person</div>
         <div id="result-breakdown"></div>
+
         <div class="receipt-footer">THANK YOU FOR SPLITTING WITH SPLITEASY</div>
 
         <div class="receipt-actions">
@@ -156,6 +159,8 @@
         </div>
       </div>
 
+      <div id="save-alert" class="alert"></div>
+
       <div class="action-row {% if is_guest %}guest-actions{% endif %}">
         <button type="button" class="btn btn-primary" onclick="calculateSplit(true)">Calculate Split</button>
         {% if not is_guest %}
@@ -164,20 +169,22 @@
       </div>
     </section>
 
-    <!-- Right Column: Past Bills Dashboard -->
+    <!-- Right Column: Previous Bills Dashboard -->
     <section class="card">
       <h2>Previous Bills Dashboard</h2>
       {% if is_guest %}
         <div class="locked-box">
-          <h3 style="margin-bottom: 8px;">Saved History Unavailable in Guest Mode</h3>
-          <p class="subtext">Create a free account to save calculated bills and look them up by exact date and time of entry.</p>
-          <a href="{{ url_for('logout') }}?tab=signup" class="btn btn-primary" style="max-width: 240px;">Create Account / Log In</a>
+          <h3>Saved History Unavailable in Guest Mode</h3>
+          <p class="subtext" style="margin-top:8px;">
+            Create a free account to save calculated bills and look them up by exact date and time of entry.
+          </p>
+          <a href="{{ url_for('logout') }}" class="btn btn-primary" style="max-width:240px;">Create Account / Log In</a>
         </div>
       {% else %}
         <p class="subtext">Filter your saved receipts by entry date and exact time. Click a receipt to expand details.</p>
         <div class="filter-bar">
-          <input type="date" id="filter-date" title="Filter by Date" />
-          <input type="time" id="filter-time" title="Filter by Time (HH:MM)" />
+          <input type="date" id="filter-date" />
+          <input type="time" id="filter-time" />
           <button type="button" class="btn btn-primary btn-sm" onclick="loadHistory()">Filter</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="resetFilters()">Reset</button>
         </div>
@@ -190,49 +197,44 @@
 
   {% if not is_guest %}
   <!-- Account Settings Modal -->
-  <div id="account-modal" class="modal-backdrop hidden" onclick="closeAccountModalOnBackdrop(event)">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+  <div id="account-modal" class="modal-backdrop hidden" onclick="closeAccountModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h2 id="account-modal-title">Account Settings</h2>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeAccountModal()">&times;</button>
+        <h2>Account Settings</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeAccountModal()">×</button>
       </div>
-      <p class="subtext" style="margin-bottom: 14px;">Update your username, email, default home state, or password.</p>
+      <p class="subtext">Update your username, email, home state, or password.</p>
 
       <div id="account-alert" class="alert"></div>
 
       <form id="account-form" onsubmit="handleAccountUpdate(event)">
         <div class="form-group">
           <label for="acc-username">Username</label>
-          <input type="text" id="acc-username" value="{{ user.username }}" required />
+          <input type="text" id="acc-username" value="{{ user.user_username }}" required />
         </div>
         <div class="form-group">
           <label for="acc-email">Email</label>
-          <input type="email" id="acc-email" value="{{ user.email }}" required />
+          <input type="email" id="acc-email" value="{{ user.user_email }}" required />
         </div>
         <div class="form-group">
-          <label for="acc-state">Default Home State (Auto-Tax)</label>
+          <label for="acc-state">Home State</label>
           <select id="acc-state" required>
             {% for s in states %}
               <option value="{{ s.state_code }}" {% if user.state_code == s.state_code %}selected{% endif %}>
-                {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.tax_rate * 100) }}%)
+                {{ s.state_code }} - {{ s.state_name }} ({{ "%.2f"|format(s.state_tax_rate * 100) }}%)
               </option>
             {% endfor %}
           </select>
         </div>
-
-        <hr style="border: none; border-top: 1px dashed var(--border); margin: 16px 0;" />
-        <p style="font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 10px;">Change Password (leave blank to keep current)</p>
-
         <div class="form-group">
-          <label for="acc-new-password">New Password</label>
-          <input type="password" id="acc-new-password" placeholder="Minimum 6 characters" minlength="6" oninput="toggleConfirmPasswordRequired()" />
+          <label for="acc-new-password">New Password (leave blank to keep current)</label>
+          <input type="password" id="acc-new-password" placeholder="Enter new password" oninput="toggleConfirmPasswordField()" />
         </div>
         <div id="acc-confirm-group" class="form-group hidden">
           <label for="acc-confirm-password">Confirm New Password *</label>
-          <input type="password" id="acc-confirm-password" placeholder="Re-enter new password" minlength="6" />
+          <input type="password" id="acc-confirm-password" placeholder="Re-enter new password" />
         </div>
-
-        <div class="action-row" style="margin-top: 16px;">
+        <div class="action-row">
           <button type="button" class="btn btn-secondary" onclick="closeAccountModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
@@ -266,22 +268,8 @@
       syncThemeButton();
     }
 
-    function showCalcAlert(msg, type) {
-      const box = document.getElementById("calc-alert");
-      box.textContent = msg;
-      box.className = "alert " + type;
-    }
-
-    function clearCalcAlert() {
-      const box = document.getElementById("calc-alert");
-      box.textContent = "";
-      box.className = "alert";
-    }
-
     function setFieldError(inputEl, errorId, hasError) {
-      if (inputEl) {
-        inputEl.classList.toggle("input-error", hasError);
-      }
+      if (inputEl) inputEl.classList.toggle("input-error", hasError);
       if (errorId) {
         const errEl = document.getElementById(errorId);
         if (errEl) errEl.classList.toggle("visible", hasError);
@@ -293,90 +281,81 @@
       inputEl.classList.remove("input-error");
       const group = inputEl.closest(".form-group");
       if (group) {
-        const errEl = group.querySelector(".field-error");
-        if (errEl) errEl.classList.remove("visible");
+        const err = group.querySelector(".field-error");
+        if (err) err.classList.remove("visible");
       }
     }
 
-    function clearAllValidationErrors() {
+    function clearAllErrors() {
       document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
       document.querySelectorAll(".field-error").forEach(el => el.classList.remove("visible"));
-      clearCalcAlert();
     }
 
     function setMode(mode) {
       splitMode = mode;
-      clearAllValidationErrors();
+      clearAllErrors();
       document.getElementById("btn-mode-equal").classList.toggle("active", mode === "equal");
       document.getElementById("btn-mode-itemized").classList.toggle("active", mode === "itemized");
 
       document.getElementById("equal-subtotal-group").classList.toggle("hidden", mode !== "equal");
       document.getElementById("itemized-subtotal-group").classList.toggle("hidden", mode !== "itemized");
 
-      document.querySelectorAll(".item-add-btn").forEach(btn => {
-        btn.classList.toggle("hidden", mode !== "itemized");
+      document.querySelectorAll(".itemized-only").forEach(el => {
+        el.classList.toggle("hidden", mode !== "itemized");
       });
 
-      document.querySelectorAll(".items-list").forEach(list => {
-        list.classList.toggle("hidden", mode !== "itemized");
-        if (mode === "itemized" && list.children.length === 0) {
-          addItemRowToContainer(list);
-        }
-      });
-
-      updateAutoSubtotal();
+      if (mode === "itemized") {
+        document.querySelectorAll(".participant-box").forEach(box => {
+          const list = box.querySelector(".items-list");
+          if (list.children.length === 0) {
+            addItemRow(box.querySelector(".itemized-only"), false);
+          }
+        });
+        updateItemizedSubtotal();
+      }
       recalculateIfVisible();
     }
 
     function addParticipant() {
       const container = document.getElementById("participants-container");
       const count = container.children.length + 1;
-      const box = document.createElement("div");
-      box.className = "participant-box";
-
       const isItemized = splitMode === "itemized";
-      box.innerHTML = `
+
+      const div = document.createElement("div");
+      div.className = "participant-box";
+      div.innerHTML = `
         <div class="participant-header">
-          <input type="text" class="participant-name" placeholder="Person ${count} name *" oninput="clearFieldError(this); recalculateIfVisible()" />
-          <button type="button" class="btn btn-secondary btn-sm item-add-btn ${isItemized ? "" : "hidden"}" onclick="addItemRow(this)">+ Add Item</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">&times;</button>
+          <input type="text" class="participant-name" placeholder="Person ${count} Name" oninput="clearFieldError(this); recalculateIfVisible()" />
+          <button type="button" class="btn btn-secondary btn-sm itemized-only ${isItemized ? "" : "hidden"}" onclick="addItemRow(this)">+ Add Item</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
         </div>
-        <div class="items-list ${isItemized ? "" : "hidden"}"></div>
+        <div class="items-list itemized-only ${isItemized ? "" : "hidden"}"></div>
       `;
-      container.appendChild(box);
-
+      container.appendChild(div);
       if (isItemized) {
-        addItemRowToContainer(box.querySelector(".items-list"), false);
+        addItemRow(div.querySelector(".itemized-only"), false);
       }
-
-      clearFieldError(document.getElementById("participants-container"));
-      box.querySelector(".participant-name").focus();
+      div.querySelector(".participant-name").focus();
       recalculateIfVisible();
     }
 
     function removeParticipant(btn) {
       const container = document.getElementById("participants-container");
-      if (container.children.length <= 1) {
-        showCalcAlert("At least one participant is required.", "error");
-        return;
-      }
+      if (container.children.length <= 1) return;
       btn.closest(".participant-box").remove();
-      updateAutoSubtotal();
+      if (splitMode === "itemized") updateItemizedSubtotal();
       recalculateIfVisible();
     }
 
-    function addItemRow(btn) {
-      const list = btn.closest(".participant-box").querySelector(".items-list");
-      addItemRowToContainer(list, true);
-    }
-
-    function addItemRowToContainer(list, shouldFocus = false) {
+    function addItemRow(btn, shouldFocus = true) {
+      const box = btn.closest(".participant-box");
+      const list = box.querySelector(".items-list");
       const row = document.createElement("div");
       row.className = "item-row";
       row.innerHTML = `
-        <input type="text" class="item-name" placeholder="Meal / Drink name *" oninput="clearFieldError(this); recalculateIfVisible()" />
-        <input type="number" class="item-price" step="0.01" min="0" placeholder="Price ($)" oninput="clearFieldError(this); updateAutoSubtotal(); recalculateIfVisible()" />
-        <button type="button" class="btn btn-secondary btn-sm" onclick="removeItemRow(this)">&times;</button>
+        <input type="text" class="item-name" placeholder="Food/Drink (e.g., Burger)" oninput="clearFieldError(this); recalculateIfVisible()" />
+        <input type="number" class="item-price" step="0.01" min="0" placeholder="14.50" oninput="clearFieldError(this); updateItemizedSubtotal(); recalculateIfVisible()" />
+        <button type="button" class="btn btn-secondary btn-sm" onclick="removeItemRow(this)">×</button>
       `;
       list.appendChild(row);
       if (shouldFocus) {
@@ -385,50 +364,44 @@
     }
 
     function removeItemRow(btn) {
-      const list = btn.closest(".items-list");
-      if (list.children.length <= 1) return;
       btn.closest(".item-row").remove();
-      updateAutoSubtotal();
+      updateItemizedSubtotal();
       recalculateIfVisible();
     }
 
-    function updateAutoSubtotal() {
-      if (splitMode !== "itemized") return 0;
-      let total = 0;
+    function updateItemizedSubtotal() {
+      let sum = 0;
       document.querySelectorAll(".item-price").forEach(inp => {
         const val = parseFloat(inp.value);
-        if (!isNaN(val) && val > 0) total += val;
+        if (!isNaN(val) && val > 0) sum += val;
       });
-      document.getElementById("auto-subtotal-display").textContent = `$${total.toFixed(2)}`;
-      return total;
+      document.getElementById("itemized-subtotal-display").value = `$${sum.toFixed(2)}`;
+      return sum;
     }
 
-    function selectTip(btn) {
+    function selectTip(btn, tipVal) {
       document.querySelectorAll(".tip-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      const val = btn.dataset.tip;
-      const customInput = document.getElementById("custom-tip-input");
-      if (val === "custom") {
-        selectedTip = "custom";
-        customInput.classList.remove("hidden");
-        customInput.focus();
-      } else {
-        selectedTip = parseFloat(val);
-        customInput.classList.add("hidden");
-      }
+      selectedTip = tipVal;
+      document.getElementById("custom-tip-group").classList.toggle("hidden", tipVal !== "custom");
       recalculateIfVisible();
     }
 
     function getActiveTipPercent() {
-      if (selectedTip === "custom") {
-        const val = parseFloat(document.getElementById("custom-tip-input").value);
-        return isNaN(val) || val < 0 ? 0 : val;
+      if (selectedTip !== "custom") return Number(selectedTip);
+      const val = parseFloat(document.getElementById("custom-tip-input").value);
+      return (!isNaN(val) && val >= 0) ? val : 0;
+    }
+
+    function recalculateIfVisible() {
+      const box = document.getElementById("result-box");
+      if (!box.classList.contains("hidden")) {
+        calculateSplit(false);
       }
-      return selectedTip;
     }
 
     function validateRequiredFields() {
-      clearAllValidationErrors();
+      clearAllErrors();
       let valid = true;
       let firstInvalid = null;
 
@@ -446,12 +419,6 @@
         valid = false;
       }
 
-      const boxes = document.querySelectorAll("#participants-container .participant-box");
-      if (boxes.length === 0) {
-        setFieldError(null, "err-participants", true);
-        valid = false;
-      }
-
       if (splitMode === "equal") {
         const subInput = document.getElementById("equal-subtotal");
         const subVal = parseFloat(subInput.value);
@@ -460,34 +427,11 @@
           if (!firstInvalid) firstInvalid = subInput;
           valid = false;
         }
-      } else {
-        let totalItemSub = 0;
-        boxes.forEach(box => {
-          box.querySelectorAll(".item-row").forEach(row => {
-            const iName = row.querySelector(".item-name");
-            const iPrice = row.querySelector(".item-price");
-            const priceVal = parseFloat(iPrice.value);
-
-            if (!iName.value.trim()) {
-              setFieldError(iName, "err-participants", true);
-              if (!firstInvalid) firstInvalid = iName;
-              valid = false;
-            }
-            if (isNaN(priceVal) || priceVal <= 0) {
-              setFieldError(iPrice, "err-participants", true);
-              if (!firstInvalid) firstInvalid = iPrice;
-              valid = false;
-            } else {
-              totalItemSub += priceVal;
-            }
-          });
-        });
-
-        if (totalItemSub <= 0) {
-          setFieldError(null, "err-itemized-subtotal", true);
-          valid = false;
-        }
       }
+
+      const boxes = document.querySelectorAll("#participants-container .participant-box");
+      let hasItemError = false;
+      let totalValidItems = 0;
 
       boxes.forEach(box => {
         const nameInput = box.querySelector(".participant-name");
@@ -496,20 +440,40 @@
           if (!firstInvalid) firstInvalid = nameInput;
           valid = false;
         }
+
+        if (splitMode === "itemized") {
+          const rows = box.querySelectorAll(".item-row");
+          rows.forEach(row => {
+            const iName = row.querySelector(".item-name");
+            const iPrice = row.querySelector(".item-price");
+            const priceVal = parseFloat(iPrice.value);
+
+            if (!iName.value.trim()) {
+              setFieldError(iName, null, true);
+              if (!firstInvalid) firstInvalid = iName;
+              hasItemError = true;
+              valid = false;
+            }
+            if (isNaN(priceVal) || priceVal <= 0) {
+              setFieldError(iPrice, null, true);
+              if (!firstInvalid) firstInvalid = iPrice;
+              hasItemError = true;
+              valid = false;
+            } else if (iName.value.trim()) {
+              totalValidItems++;
+            }
+          });
+        }
       });
 
-      if (!valid && firstInvalid) {
-        firstInvalid.focus();
+      if (splitMode === "itemized" && (hasItemError || totalValidItems === 0)) {
+        document.getElementById("err-itemized-subtotal").classList.add("visible");
+        document.getElementById("err-participants").classList.add("visible");
+        valid = false;
       }
 
+      if (firstInvalid) firstInvalid.focus();
       return valid;
-    }
-
-    function recalculateIfVisible() {
-      const box = document.getElementById("result-box");
-      if (!box.classList.contains("hidden")) {
-        calculateSplit(false);
-      }
     }
 
     function calculateSplit(showErrors = true) {
@@ -526,8 +490,6 @@
       const billTitle = document.getElementById("bill-title").value.trim() || "Untitled Bill";
       const stateSelect = document.getElementById("state-select");
       const stateCode = stateSelect.value;
-      if (!stateCode) return null;
-
       const taxRate = parseFloat(stateSelect.selectedOptions[0].dataset.rate || "0");
       const tipPercent = getActiveTipPercent();
 
@@ -704,10 +666,8 @@
         }
       });
 
-      const text = lines.join("\n");
-
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(lines.join("\n"));
         if (btnEl) {
           const original = btnEl.textContent;
           btnEl.textContent = "Copied!";
@@ -759,32 +719,38 @@
     }
 
     async function saveBill() {
-      const calc = calculateSplit(true);
-      if (!calc) return;
+      const alertBox = document.getElementById("save-alert");
+      alertBox.className = "alert";
 
-      try {
-        const res = await fetch("/api/bills", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(calc)
-        });
-        const data = await res.json();
-        if (res.ok) {
-          showCalcAlert("Bill saved to your dashboard history.", "success");
-          loadHistory();
-        } else {
-          showCalcAlert(data.error || "Could not save bill.", "error");
-        }
-      } catch (err) {
-        showCalcAlert("Network error while saving bill.", "error");
+      const calc = calculateSplit(true);
+      if (!calc) {
+        alertBox.className = "alert error";
+        alertBox.textContent = "Please complete all highlighted fields before saving.";
+        return;
+      }
+
+      const res = await fetch("/api/bills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(calc),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        alertBox.className = "alert success";
+        alertBox.textContent = "Bill saved to your history!";
+        loadHistory();
+      } else {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Failed to save bill.";
       }
     }
 
-    function formatReceiptDate(isoString) {
-      if (!isoString) return "";
-      const normalized = isoString.replace(" ", "T");
-      const d = new Date(normalized);
-      if (isNaN(d.getTime())) return isoString;
+    function formatReceiptDate(ts) {
+      if (!ts) return "";
+      const iso = ts.replace(" ", "T");
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return ts;
       return d.toLocaleString("en-US", {
         month: "short",
         day: "numeric",
@@ -881,7 +847,7 @@
                   <h3 class="history-title">${escapeHtml(b.bill_title)}</h3>
                   <span class="history-mode-badge">${modeLabel}</span>
                 </div>
-                <div class="history-date">${escapeHtml(niceDate)} &bull; ${peopleCount}</div>
+                <div class="history-date">${escapeHtml(niceDate)} • ${peopleCount}</div>
               </div>
 
               <div class="history-summary-right">
@@ -889,7 +855,7 @@
                   <span class="history-total-label">TOTAL</span>
                   <span class="history-total-val">$${Number(b.total_amount).toFixed(2)}</span>
                 </div>
-                <span class="history-chevron" aria-hidden="true">&#9662;</span>
+                <span class="history-chevron" aria-hidden="true">▾</span>
               </div>
             </div>
 
@@ -941,91 +907,85 @@
         .replace(/"/g, "&quot;");
     }
 
+    // Account Settings Modal Logic
     function openAccountModal() {
-      const modal = document.getElementById("account-modal");
-      if (!modal) return;
       const alertBox = document.getElementById("account-alert");
-      alertBox.textContent = "";
-      alertBox.className = "alert";
-      document.getElementById("acc-new-password").value = "";
-      document.getElementById("acc-confirm-password").value = "";
-      toggleConfirmPasswordRequired();
-      modal.classList.remove("hidden");
+      if (alertBox) {
+        alertBox.className = "alert";
+        alertBox.textContent = "";
+      }
+      const newPw = document.getElementById("acc-new-password");
+      const confirmPw = document.getElementById("acc-confirm-password");
+      const confirmGroup = document.getElementById("acc-confirm-group");
+      if (newPw) newPw.value = "";
+      if (confirmPw) {
+        confirmPw.value = "";
+        confirmPw.required = false;
+      }
+      if (confirmGroup) confirmGroup.classList.add("hidden");
+      document.getElementById("account-modal").classList.remove("hidden");
     }
 
     function closeAccountModal() {
-      const modal = document.getElementById("account-modal");
-      if (modal) modal.classList.add("hidden");
+      document.getElementById("account-modal").classList.add("hidden");
     }
 
-    function closeAccountModalOnBackdrop(e) {
-      if (e.target.id === "account-modal") {
-        closeAccountModal();
-      }
-    }
-
-    function toggleConfirmPasswordRequired() {
-      const newPwd = document.getElementById("acc-new-password").value;
+    function toggleConfirmPasswordField() {
+      const newPwVal = document.getElementById("acc-new-password").value.trim();
       const confirmGroup = document.getElementById("acc-confirm-group");
       const confirmInput = document.getElementById("acc-confirm-password");
-      if (newPwd.length > 0) {
-        confirmGroup.classList.remove("hidden");
-        confirmInput.required = true;
-      } else {
-        confirmGroup.classList.add("hidden");
-        confirmInput.required = false;
-        confirmInput.value = "";
-      }
+      const hasNewPw = newPwVal.length > 0;
+
+      confirmGroup.classList.toggle("hidden", !hasNewPw);
+      confirmInput.required = hasNewPw;
+      if (!hasNewPw) confirmInput.value = "";
     }
 
     async function handleAccountUpdate(e) {
       e.preventDefault();
       const alertBox = document.getElementById("account-alert");
-      alertBox.textContent = "";
       alertBox.className = "alert";
 
-      const username = document.getElementById("acc-username").value.trim();
-      const email = document.getElementById("acc-email").value.trim();
-      const state_code = document.getElementById("acc-state").value;
-      const new_password = document.getElementById("acc-new-password").value;
-      const confirm_password = document.getElementById("acc-confirm-password").value;
+      const newPassword = document.getElementById("acc-new-password").value.trim();
+      const confirmPassword = document.getElementById("acc-confirm-password").value.trim();
 
-      if (new_password && new_password !== confirm_password) {
-        alertBox.textContent = "New password and confirmation do not match.";
-        alertBox.className = "alert error";
-        return;
-      }
+      const payload = {
+        username: document.getElementById("acc-username").value.trim(),
+        email: document.getElementById("acc-email").value.trim(),
+        state_code: document.getElementById("acc-state").value,
+        change_password: newPassword.length > 0,
+        new_password: newPassword,
+        confirm_password: confirmPassword
+      };
 
-      try {
-        const res = await fetch("/api/account", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, email, state_code, new_password, confirm_password })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          alertBox.textContent = data.message || "Account updated.";
-          alertBox.className = "alert success";
+      const res = await fetch("/api/account", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
 
-          const badge = document.getElementById("nav-profile-badge");
-          if (badge) badge.textContent = `${data.user.username} (${data.user.state_code}) ⚙`;
+      if (res.ok) {
+        alertBox.className = "alert success";
+        alertBox.textContent = data.message || "Account settings updated!";
 
-          const stateSelect = document.getElementById("state-select");
-          if (stateSelect) {
-            stateSelect.value = data.user.state_code;
-            recalculateIfVisible();
-          }
-
-          document.getElementById("acc-new-password").value = "";
-          document.getElementById("acc-confirm-password").value = "";
-          toggleConfirmPasswordRequired();
-        } else {
-          alertBox.textContent = data.error || "Could not update account.";
-          alertBox.className = "alert error";
+        const badge = document.getElementById("profile-badge-btn");
+        if (badge && data.user) {
+          badge.textContent = `${data.user.username} (${data.user.state_code}) ⚙`;
         }
-      } catch (err) {
-        alertBox.textContent = "Network error. Please try again.";
+
+        const mainStateSelect = document.getElementById("state-select");
+        if (mainStateSelect && data.user) {
+          mainStateSelect.value = data.user.state_code;
+          recalculateIfVisible();
+        }
+
+        document.getElementById("acc-new-password").value = "";
+        document.getElementById("acc-confirm-password").value = "";
+        toggleConfirmPasswordField();
+      } else {
         alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Could not update account.";
       }
     }
 

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body class="auth-body">
-  <header class="navbar">
+  <nav class="navbar">
     <div class="brand">SplitEasy</div>
     <div class="nav-right">
       <span class="nav-tagline">Group Bill &amp; Meal Splitter</span>
@@ -23,46 +23,48 @@
         🌙 Dark
       </button>
     </div>
-  </header>
+  </nav>
 
   <main class="auth-wrapper">
-    <section class="auth-card">
+    <div class="auth-card">
       <div class="auth-header">
-        <h1 id="auth-title">Welcome back</h1>
-        <p id="auth-subtitle" class="subtext">Sign in to access your saved bills and automatic state tax.</p>
+        <h1 id="auth-heading">Welcome back</h1>
+        <p class="subtext" id="auth-subtext">Sign in to access your saved bills and automatic state tax.</p>
       </div>
 
       <div class="segmented-tabs" role="tablist">
-        <button type="button" id="tab-login" class="seg-btn active" onclick="switchTab('login')">Log In</button>
-        <button type="button" id="tab-register" class="seg-btn" onclick="switchTab('register')">Create Account</button>
+        <button type="button" class="seg-btn active" id="tab-login" onclick="switchAuthTab('login')">Log In</button>
+        <button type="button" class="seg-btn" id="tab-register" onclick="switchAuthTab('register')">Create Account</button>
       </div>
 
-      <div id="auth-alert" class="alert" role="alert"></div>
+      <div id="auth-alert" class="alert"></div>
 
+      <!-- Log In Form -->
       <form id="login-form" onsubmit="handleLogin(event)">
         <div class="form-group">
           <label for="login-identifier">Username or Email</label>
-          <input type="text" id="login-identifier" placeholder="Enter username or email" required />
+          <input type="text" id="login-identifier" placeholder="alex_m or alex@uni.edu" required />
         </div>
         <div class="form-group">
           <label for="login-password">Password</label>
-          <input type="password" id="login-password" placeholder="Enter password" required />
+          <input type="password" id="login-password" placeholder="Enter your password" required />
         </div>
         <button type="submit" class="btn btn-primary">Log In &amp; View Dashboard</button>
       </form>
 
+      <!-- Create Account Form -->
       <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
         <div class="form-group">
           <label for="reg-username">Username</label>
-          <input type="text" id="reg-username" placeholder="Choose a username" required />
+          <input type="text" id="reg-username" placeholder="alex_m" required />
         </div>
         <div class="form-group">
           <label for="reg-email">Email Address</label>
-          <input type="email" id="reg-email" placeholder="you@example.com" required />
+          <input type="email" id="reg-email" placeholder="alex@uni.edu" required />
         </div>
         <div class="form-group">
           <label for="reg-password">Password</label>
-          <input type="password" id="reg-password" placeholder="Minimum 6 characters" minlength="6" required />
+          <input type="password" id="reg-password" placeholder="Create a password" required />
         </div>
         <div class="form-group">
           <label for="reg-state">Home State</label>
@@ -73,9 +75,7 @@
         <button type="submit" class="btn btn-primary">Create Account &amp; Start</button>
       </form>
 
-      <div class="auth-divider">
-        <span>or split immediately without an account</span>
-      </div>
+      <div class="auth-divider"><span>or split immediately without an account</span></div>
 
       <div class="guest-strip">
         <div class="guest-strip-info">
@@ -84,7 +84,7 @@
         </div>
         <a href="{{ url_for('guest_mode') }}" class="btn btn-secondary guest-btn">Quick Split &rarr;</a>
       </div>
-    </section>
+    </div>
   </main>
 
   <script>
@@ -107,32 +107,21 @@
       syncThemeButton();
     }
 
-    function showAlert(message, type) {
-      const box = document.getElementById("auth-alert");
-      box.textContent = message;
-      box.className = "alert " + type;
-    }
+    function switchAuthTab(tab) {
+      const alertBox = document.getElementById("auth-alert");
+      alertBox.className = "alert";
+      alertBox.textContent = "";
 
-    function clearAlert() {
-      const box = document.getElementById("auth-alert");
-      box.textContent = "";
-      box.className = "alert";
-    }
-
-    function switchTab(tab) {
-      clearAlert();
       const isLogin = tab === "login";
-
       document.getElementById("tab-login").classList.toggle("active", isLogin);
       document.getElementById("tab-register").classList.toggle("active", !isLogin);
-
       document.getElementById("login-form").classList.toggle("hidden", !isLogin);
       document.getElementById("register-form").classList.toggle("hidden", isLogin);
 
-      document.getElementById("auth-title").textContent = isLogin ? "Welcome back" : "Create your account";
-      document.getElementById("auth-subtitle").textContent = isLogin
+      document.getElementById("auth-heading").textContent = isLogin ? "Welcome back" : "Create your account";
+      document.getElementById("auth-subtext").textContent = isLogin
         ? "Sign in to access your saved bills and automatic state tax."
-        : "Save timestamped receipts and auto-apply your home state sales tax.";
+        : "Save your home state tax rate and keep timestamped receipts.";
     }
 
     async function loadStates() {
@@ -144,7 +133,7 @@
         states.forEach((s) => {
           const opt = document.createElement("option");
           opt.value = s.state_code;
-          opt.textContent = `${s.state_code} - ${s.state_name} (${(s.tax_rate * 100).toFixed(2)}%)`;
+          opt.textContent = `${s.state_code} - ${s.state_name} (${(s.state_tax_rate * 100).toFixed(2)}%)`;
           select.appendChild(opt);
         });
       } catch (err) {
@@ -154,60 +143,58 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      clearAlert();
-      const identifier = document.getElementById("login-identifier").value.trim();
-      const password = document.getElementById("login-password").value;
+      const alertBox = document.getElementById("auth-alert");
+      alertBox.className = "alert";
 
-      try {
-        const res = await fetch("/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, password })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          window.location.href = data.redirect;
-        } else {
-          showAlert(data.error || "Login failed.", "error");
-        }
-      } catch (err) {
-        showAlert("Network error. Please try again.", "error");
+      const payload = {
+        identifier: document.getElementById("login-identifier").value,
+        password: document.getElementById("login-password").value,
+      };
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        window.location.href = data.redirect;
+      } else {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Login failed.";
       }
     }
 
     async function handleRegister(e) {
       e.preventDefault();
-      clearAlert();
-      const username = document.getElementById("reg-username").value.trim();
-      const email = document.getElementById("reg-email").value.trim();
-      const password = document.getElementById("reg-password").value;
-      const state_code = document.getElementById("reg-state").value;
+      const alertBox = document.getElementById("auth-alert");
+      alertBox.className = "alert";
 
-      try {
-        const res = await fetch("/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, email, password, state_code })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          window.location.href = data.redirect;
-        } else {
-          showAlert(data.error || "Could not create account.", "error");
-        }
-      } catch (err) {
-        showAlert("Network error. Please try again.", "error");
+      const payload = {
+        username: document.getElementById("reg-username").value,
+        email: document.getElementById("reg-email").value,
+        password: document.getElementById("reg-password").value,
+        state_code: document.getElementById("reg-state").value,
+      };
+
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        window.location.href = data.redirect;
+      } else {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Registration failed.";
       }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      syncThemeButton();
-      loadStates();
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("tab") === "signup") {
-        switchTab("register");
-      }
-    });
+    document.addEventListener("DOMContentLoaded", syncThemeButton);
+    document.addEventListener("DOMContentLoaded", loadStates);
   </script>
 </body>
 </html>

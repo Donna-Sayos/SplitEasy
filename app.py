@@ -2,6 +2,7 @@ import os
 import sqlite3
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SPLITEASY_SECRET_KEY", "spliteasy-secret-key-change-in-prod")
@@ -45,14 +46,15 @@ def splitter():
 
     conn = get_db()
     states = conn.execute(
-        "SELECT state_code, state_name, tax_rate FROM StateTaxes ORDER BY state_name"
+        "SELECT state_code, state_name, state_tax_rate FROM StateTaxes ORDER BY state_name"
     ).fetchall()
 
     user_info = None
     if "user_id" in session:
         user_info = conn.execute(
             """
-            SELECT u.user_id, u.username, u.email, u.state_code, s.state_name, s.tax_rate
+            SELECT u.user_id, u.user_username, u.user_email, u.state_code,
+                   s.state_name, s.state_tax_rate
             FROM Users u
             JOIN StateTaxes s ON u.state_code = s.state_code
             WHERE u.user_id = ?
@@ -81,7 +83,7 @@ def logout():
 def api_states():
     conn = get_db()
     rows = conn.execute(
-        "SELECT state_code, state_name, tax_rate FROM StateTaxes ORDER BY state_name"
+        "SELECT state_code, state_name, state_tax_rate FROM StateTaxes ORDER BY state_name"
     ).fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows])
@@ -98,11 +100,13 @@ def api_register():
     if not all([username, email, password, state_code]):
         return jsonify({"error": "All fields are required."}), 400
 
+    hashed_password = generate_password_hash(password)
+
     conn = get_db()
     try:
         cur = conn.execute(
-            "INSERT INTO Users (username, email, password, state_code) VALUES (?, ?, ?, ?)",
-            (username, email, password, state_code),
+            "INSERT INTO Users (user_username, user_email, user_password, state_code) VALUES (?, ?, ?, ?)",
+            (username, email, hashed_password, state_code),
         )
         conn.commit()
         session.clear()
@@ -126,15 +130,15 @@ def api_login():
     conn = get_db()
     user = conn.execute(
         """
-        SELECT user_id, password
+        SELECT user_id, user_password
         FROM Users
-        WHERE LOWER(email) = ? OR LOWER(username) = ?
+        WHERE LOWER(user_email) = ? OR LOWER(user_username) = ?
         """,
         (identifier, identifier),
     ).fetchone()
     conn.close()
 
-    if not user or user["password"] != password:
+    if not user or not check_password_hash(user["user_password"], password):
         return jsonify({"error": "Invalid username/email or password."}), 401
 
     session.clear()
@@ -160,7 +164,7 @@ def api_update_account():
 
     conn = get_db()
     user = conn.execute(
-        "SELECT user_id, password FROM Users WHERE user_id = ?",
+        "SELECT user_id, user_password FROM Users WHERE user_id = ?",
         (session["user_id"],),
     ).fetchone()
 
@@ -168,7 +172,7 @@ def api_update_account():
         conn.close()
         return jsonify({"error": "User not found."}), 404
 
-    password_to_save = user["password"]
+    password_to_save = user["user_password"]
     if change_password:
         if not new_password or not confirm_password:
             conn.close()
@@ -176,15 +180,15 @@ def api_update_account():
         if new_password != confirm_password:
             conn.close()
             return jsonify({"error": "New password and confirmation do not match."}), 400
-        if new_password == user["password"]:
+        if check_password_hash(user["user_password"], new_password):
             conn.close()
             return jsonify({"error": "New password cannot match your current password."}), 400
-        password_to_save = new_password
+        password_to_save = generate_password_hash(new_password)
 
     conflict = conn.execute(
         """
         SELECT user_id FROM Users
-        WHERE (LOWER(username) = LOWER(?) OR LOWER(email) = ?) AND user_id != ?
+        WHERE (LOWER(user_username) = LOWER(?) OR LOWER(user_email) = ?) AND user_id != ?
         """,
         (username, email, session["user_id"]),
     ).fetchone()
@@ -196,7 +200,7 @@ def api_update_account():
     conn.execute(
         """
         UPDATE Users
-        SET username = ?, email = ?, password = ?, state_code = ?
+        SET user_username = ?, user_email = ?, user_password = ?, state_code = ?
         WHERE user_id = ?
         """,
         (username, email, password_to_save, state_code, session["user_id"]),
@@ -226,29 +230,46 @@ def api_get_bills():
     params = [session["user_id"]]
 
     if date_filter:
-        query += " AND DATE(entry_timestamp) = ?"
+        query += " AND DATE(bill_entry_timestamp) = ?"
         params.append(date_filter)
     if time_filter:
-        query += " AND strftime('%H:%M', entry_timestamp) = ?"
+        query += " AND strftime('%H:%M', bill_entry_timestamp) = ?"
         params.append(time_filter)
 
-    query += " ORDER BY entry_timestamp DESC"
+    query += " ORDER BY bill_entry_timestamp DESC"
 
     conn = get_db()
     bills_rows = conn.execute(query, params).fetchall()
 
     results = []
     for b in bills_rows:
-        bill_dict = dict(b)
+        bill_dict = {
+            "bill_id": b["bill_id"],
+            "user_id": b["user_id"],
+            "bill_title": b["bill_title"],
+            "split_mode": b["bill_split_mode"],
+            "subtotal": b["bill_subtotal"],
+            "tip_percent": b["bill_tip_percent"],
+            "tax_amount": b["bill_tax_amount"],
+            "tip_amount": b["bill_tip_amount"],
+            "total_amount": b["bill_total_amount"],
+            "entry_timestamp": b["bill_entry_timestamp"],
+        }
+
         participants = conn.execute(
-            "SELECT * FROM BillParticipants WHERE bill_id = ?", (b["bill_id"],)
+            "SELECT * FROM Participants WHERE bill_id = ?", (b["bill_id"],)
         ).fetchall()
 
         part_list = []
         for p in participants:
-            p_dict = dict(p)
+            p_dict = {
+                "participant_id": p["participant_id"],
+                "bill_id": p["bill_id"],
+                "participant_name": p["participant_name"],
+                "owed_amount": p["participant_owed_amount"],
+            }
             items = conn.execute(
-                "SELECT item_name, item_price FROM ParticipantItems WHERE participant_id = ?",
+                "SELECT item_name, item_price FROM Items WHERE participant_id = ?",
                 (p["participant_id"],),
             ).fetchall()
             p_dict["items"] = [dict(i) for i in items]
@@ -278,9 +299,9 @@ def api_create_bill():
 
     conn = get_db()
     state_row = conn.execute(
-        "SELECT tax_rate FROM StateTaxes WHERE state_code = ?", (state_code,)
+        "SELECT state_tax_rate FROM StateTaxes WHERE state_code = ?", (state_code,)
     ).fetchone()
-    tax_rate = float(state_row["tax_rate"]) if state_row else 0.0
+    tax_rate = float(state_row["state_tax_rate"]) if state_row else 0.0
 
     num_people = len(participants)
 
@@ -316,7 +337,10 @@ def api_create_bill():
 
     cur = conn.execute(
         """
-        INSERT INTO Bills (user_id, bill_title, split_mode, subtotal, tip_percent, tax_amount, tip_amount, total_amount, entry_timestamp)
+        INSERT INTO Bills (
+            user_id, bill_title, bill_split_mode, bill_subtotal,
+            bill_tip_percent, bill_tax_amount, bill_tip_amount, bill_total_amount, bill_entry_timestamp
+        )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
@@ -335,7 +359,7 @@ def api_create_bill():
 
     for p in participants:
         p_cur = conn.execute(
-            "INSERT INTO BillParticipants (bill_id, participant_name, owed_amount) VALUES (?, ?, ?)",
+            "INSERT INTO Participants (bill_id, participant_name, participant_owed_amount) VALUES (?, ?, ?)",
             (bill_id, p.get("participant_name", "Person").strip() or "Person", p["owed_amount"]),
         )
         participant_id = p_cur.lastrowid
@@ -346,7 +370,7 @@ def api_create_bill():
                 price = float(item.get("item_price") or 0)
                 if name:
                     conn.execute(
-                        "INSERT INTO ParticipantItems (participant_id, item_name, item_price) VALUES (?, ?, ?)",
+                        "INSERT INTO Items (participant_id, item_name, item_price) VALUES (?, ?, ?)",
                         (participant_id, name, round(price, 2)),
                     )
 

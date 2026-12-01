@@ -1,19 +1,19 @@
 PRAGMA foreign_keys = ON;
-DROP TABLE IF EXISTS ParticipantItems;
-DROP TABLE IF EXISTS BillParticipants;
+DROP TABLE IF EXISTS Items;
+DROP TABLE IF EXISTS Participants;
 DROP TABLE IF EXISTS Bills;
 DROP TABLE IF EXISTS Users;
 DROP TABLE IF EXISTS StateTaxes;
 CREATE TABLE StateTaxes (
     state_code TEXT PRIMARY KEY,
     state_name TEXT NOT NULL,
-    tax_rate FLOAT NOT NULL
+    state_tax_rate FLOAT NOT NULL
 );
 CREATE TABLE Users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT UNIQUE NOT NULL,
-    email TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
+    user_username TEXT UNIQUE NOT NULL,
+    user_email TEXT UNIQUE NOT NULL,
+    user_password TEXT NOT NULL,
     state_code TEXT NOT NULL,
     FOREIGN KEY (state_code) REFERENCES StateTaxes(state_code)
 );
@@ -21,30 +21,30 @@ CREATE TABLE Bills (
     bill_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     bill_title TEXT NOT NULL,
-    split_mode TEXT NOT NULL,
-    subtotal FLOAT NOT NULL,
-    tip_percent FLOAT NOT NULL,
-    tax_amount FLOAT NOT NULL,
-    tip_amount FLOAT NOT NULL,
-    total_amount FLOAT NOT NULL,
-    entry_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    bill_split_mode TEXT NOT NULL,
+    bill_subtotal FLOAT NOT NULL,
+    bill_tip_percent FLOAT NOT NULL,
+    bill_tax_amount FLOAT NOT NULL,
+    bill_tip_amount FLOAT NOT NULL,
+    bill_total_amount FLOAT NOT NULL,
+    bill_entry_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
 );
-CREATE TABLE BillParticipants (
+CREATE TABLE Participants (
     participant_id INTEGER PRIMARY KEY AUTOINCREMENT,
     bill_id INTEGER NOT NULL,
     participant_name TEXT NOT NULL,
-    owed_amount FLOAT NOT NULL,
+    participant_owed_amount FLOAT NOT NULL,
     FOREIGN KEY (bill_id) REFERENCES Bills(bill_id) ON DELETE CASCADE
 );
-CREATE TABLE ParticipantItems (
+CREATE TABLE Items (
     item_id INTEGER PRIMARY KEY AUTOINCREMENT,
     participant_id INTEGER NOT NULL,
     item_name TEXT NOT NULL,
     item_price FLOAT NOT NULL,
-    FOREIGN KEY (participant_id) REFERENCES BillParticipants(participant_id) ON DELETE CASCADE
+    FOREIGN KEY (participant_id) REFERENCES Participants(participant_id) ON DELETE CASCADE
 );
-INSERT INTO StateTaxes (state_code, state_name, tax_rate)
+INSERT INTO StateTaxes (state_code, state_name, state_tax_rate)
 VALUES ('AL', 'Alabama', 0.0400),
     ('AK', 'Alaska', 0.0000),
     ('AZ', 'Arizona', 0.0560),
