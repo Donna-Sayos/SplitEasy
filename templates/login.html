@@ -80,7 +80,7 @@
       <div class="guest-strip">
         <div class="guest-strip-info">
           <strong>Continue as Guest</strong>
-          <span>Split equally or per meal with custom state tax &amp; tip. History is not saved.</span>
+          <span>Split equally or per meal. History is not saved.</span>
         </div>
         <a href="{{ url_for('guest_mode') }}" class="btn btn-secondary guest-btn">Quick Split &rarr;</a>
       </div>
@@ -120,7 +120,7 @@
 
       document.getElementById("auth-heading").textContent = isLogin ? "Welcome back" : "Create your account";
       document.getElementById("auth-subtext").textContent = isLogin
-        ? "Sign in to access your saved bills and automatic state tax."
+        ? "Sign in to access your saved bills."
         : "Save your home state tax rate and keep timestamped receipts.";
     }
 
