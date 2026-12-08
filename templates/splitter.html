@@ -543,6 +543,12 @@
           });
         });
 
+        const sumShares = participants.reduce((acc, p) => acc + p.owed_amount, 0);
+        const diff = +(totalAmount - sumShares).toFixed(2);
+        if (diff !== 0 && participants.length > 0) {
+          participants[0].owed_amount = +(participants[0].owed_amount + diff).toFixed(2);
+        }
+
         renderReceipt({
           bill_title: billTitle,
           split_mode: splitMode,
@@ -591,6 +597,19 @@
           p.tip_share = +(tipAmount * ratio).toFixed(2);
           p.owed_amount = +(p.person_sub + p.tax_share + p.tip_share).toFixed(2);
         });
+
+        const sumShares = participants.reduce((acc, p) => acc + p.owed_amount, 0);
+        const diff = +(totalAmount - sumShares).toFixed(2);
+        if (diff !== 0 && participants.length > 0) {
+          let maxIdx = 0;
+          for (let i = 1; i < participants.length; i++) {
+            if (participants[i].person_sub > participants[maxIdx].person_sub) {
+              maxIdx = i;
+            }
+          }
+          participants[maxIdx].owed_amount = +(participants[maxIdx].owed_amount + diff).toFixed(2);
+          participants[maxIdx].tip_share = +(participants[maxIdx].tip_share + diff).toFixed(2);
+        }
 
         renderReceipt({
           bill_title: billTitle,

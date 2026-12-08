@@ -314,6 +314,10 @@ def api_create_bill():
         for p in participants:
             p["owed_amount"] = even_share
             p["items"] = []
+
+        diff = round(total_amount - sum(p["owed_amount"] for p in participants), 2)
+        if diff != 0:
+            participants[0]["owed_amount"] = round(participants[0]["owed_amount"] + diff, 2)
     else:
         subtotal = 0.0
         for p in participants:
@@ -332,6 +336,11 @@ def api_create_bill():
             tax_share = round(tax_amount * ratio, 2)
             tip_share = round(tip_amount * ratio, 2)
             p["owed_amount"] = round(p["person_sub"] + tax_share + tip_share, 2)
+
+        diff = round(total_amount - sum(p["owed_amount"] for p in participants), 2)
+        if diff != 0:
+            highest_spender = max(participants, key=lambda x: x["person_sub"])
+            highest_spender["owed_amount"] = round(highest_spender["owed_amount"] + diff, 2)
 
     entry_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
