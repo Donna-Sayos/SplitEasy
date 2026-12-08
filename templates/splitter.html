@@ -16,7 +16,7 @@
 </head>
 <body data-is-guest="{{ 'true' if is_guest else 'false' }}">
   <nav class="navbar">
-    <div class="brand">SplitEasy</div>
+    <div class="brand">🍔 SplitEasy</div>
     <div class="nav-right">
       {% if is_guest %}
         <span class="badge">Guest Mode (Calculator Only)</span>
@@ -88,6 +88,7 @@
         <div id="participants-container">
           <div class="participant-box">
             <div class="participant-header">
+              <span class="avatar-dot" aria-hidden="true">◡̈</span>
               <input type="text" class="participant-name" placeholder="Person 1 Name" oninput="clearFieldError(this); recalculateIfVisible()" />
               <button type="button" class="btn btn-secondary btn-sm itemized-only hidden" onclick="addItemRow(this)">+ Add Item</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
@@ -96,6 +97,7 @@
           </div>
           <div class="participant-box">
             <div class="participant-header">
+              <span class="avatar-dot" aria-hidden="true">◡̈</span>
               <input type="text" class="participant-name" placeholder="Person 2 Name" oninput="clearFieldError(this); recalculateIfVisible()" />
               <button type="button" class="btn btn-secondary btn-sm itemized-only hidden" onclick="addItemRow(this)">+ Add Item</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
@@ -351,11 +353,12 @@
       div.className = "participant-box";
       div.innerHTML = `
         <div class="participant-header">
+          <span class="avatar-dot" aria-hidden="true">◡̈</span>
           <input type="text" class="participant-name" placeholder="Person ${count} Name" oninput="clearFieldError(this); recalculateIfVisible()" />
           <button type="button" class="btn btn-secondary btn-sm itemized-only ${isItemized ? "" : "hidden"}" onclick="addItemRow(this)">+ Add Item</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
         </div>
-        <div class="items-list itemized-only ${isItemized ? "" : "hidden"}"></div>
+        <div class="items-container itemized-only ${isItemized ? "" : "hidden"}"></div>
       `;
       container.appendChild(div);
       if (isItemized) {

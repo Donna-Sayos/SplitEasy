@@ -1,22 +1,22 @@
 <div align="center">
 
-```text                                                             
-   ███████╗██████╗ ██╗     ██╗████████╗███████╗ █████╗ ███████╗██╗   ██╗ 
-   ██╔════╝██╔══██╗██║     ██║╚══██╔══╝██╔════╝██╔══██╗██╔════╝╚██╗ ██╔╝ 
-   ███████╗██████╔╝██║     ██║   ██║   █████╗  ███████║███████╗ ╚████╔╝  
-   ╚════██║██╔═══╝ ██║     ██║   ██║   ██╔══╝  ██╔══██║╚════██║  ╚██╔╝   
-   ███████║██║     ███████╗██║   ██║   ███████╗██║  ██║███████║   ██║    
-   ╚══════╝╚═╝     ╚══════╝╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚══════╝   ╚═╝    
+```text
+   ███████╗██████╗ ██╗     ██╗████████╗███████╗ █████╗ ███████╗██╗   ██╗
+   ██╔════╝██╔══██╗██║     ██║╚══██╔══╝██╔════╝██╔══██╗██╔════╝╚██╗ ██╔╝
+   ███████╗██████╔╝██║     ██║   ██║   █████╗  ███████║███████╗ ╚████╔╝
+   ╚════██║██╔═══╝ ██║     ██║   ██║   ██╔══╝  ██╔══██║╚════██║  ╚██╔╝
+   ███████║██║     ███████╗██║   ██║   ███████╗██║  ██║███████║   ██║
+   ╚══════╝╚═╝     ╚══════╝╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚══════╝   ╚═╝
 ```
 
 # SplitEasy 🧾
 
-**A full-stack group bill and meal splitter with automatic US state sales tax, Equal & Per-Meal itemized splitting, Guest Mode, and timestamped receipt history.**
+**A full-stack group bill and meal splitter with US state sales tax, Equal & Per-Meal itemized splitting, Guest Mode, Light/Dark Mode, 1-click receipt summaries, and timestamped receipt history.**
 
 <p align="center">
   <img src="https://img.shields.io/badge/Coming_Soon-019999">
   <!-- Once deployed on PythonAnywhere, delete the line above and uncomment the block below:
-  <a href="https://YOUR_://pythonanywhere.com" target="_blank" rel="noopener noreferrer">
+  <a href="https://YOUR_https://pythonanywhere.com" target="_blank" rel="noopener noreferrer">
     <img src="https://shields.io" alt="Live Demo">
   </a>
   -->
@@ -28,10 +28,11 @@
 
 ## **✨ Core Features**
 
-- **⚡ Instant Guest Mode:** Jump straight into calculating splits without creating an account, with selectable US state sales tax rates.
-- **🔐 Account Creation & Saved Dashboard:** Register with a home state to auto-apply local sales tax, save calculated bills, and filter past receipts by exact date and time of entry.
-- **🍽️ Equal & Per-Meal Splitting:** Split bills evenly across participants or switch to **Split Per Meal** (`+ Foods/Drinks`) so each person pays for their exact items plus an even share of tax and tip.
-- **🧮 Custom Tax & Tip Controls:** Automatically pulls sales tax rates across all 50 US states + DC and supports `15%`, `18%`, `20%`, or `Custom` tip percentages.
+- **⚡ Instant Guest Mode:** Jump straight into calculating splits without creating an account, with selectable US state sales tax rates and zero background IP tracking.
+- **🔐 Account Creation, Security & Saved Dashboard:** Register with a home state (passwords securely hashed with `werkzeug.security`), manage profile settings, save calculated bills, and filter past receipts by exact date and time of entry.
+- **🍽️ Equal & Per-Meal Splitting:** Split bills evenly across participants or switch to **Split Per Meal** (`+ Add Item`) so each person pays for their exact items plus a proportional share of tax and tip.
+- **📋 1-Click Receipt Summary & Light/Dark Mode:** Copy formatted text receipt summaries straight to the clipboard from live or saved bills, and toggle smoothly between warm cream Light Mode and Dark Mode.
+- **🧮 Custom Tax & Tip Controls:** Supports sales tax rates across all 50 US states + DC and supports `15%`, `18%`, `20%`, or `Custom` tip percentages.
 - **👥 Frictionless Participant Entry:** Only the user saving a receipt needs an account—split participants are entered by name without requiring sign-ups.
 
 ---
@@ -53,25 +54,26 @@
 
 Designed in **Third Normal Form (3NF)** across five relational SQLite tables to eliminate transitive dependencies and repeating groups:
 
-| Table Name | Primary Key | Foreign Key(s) | Purpose |
-| :--- | :--- | :--- | :--- |
-| **`StateTaxes`** | `state_code` | — | Stores US state codes, names, and sales tax rates |
-| **`Users`** | `user_id` | `state_code` → `StateTaxes` | Stores registered user profiles and home state |
-| **`Bills`** | `bill_id` | `user_id` → `Users` | Stores bill totals, split mode, tax, tip, and entry timestamp |
-| **`BillParticipants`** | `participant_id` | `bill_id` → `Bills` | Stores participant names and calculated owed amounts |
-| **`ParticipantItems`** | `item_id` | `participant_id` → `BillParticipants` | Stores individual food/drink items for Per-Meal splits |
+| Table Name         | Primary Key      | Foreign Key(s)                    | Purpose                                                           |
+| :----------------- | :--------------- | :-------------------------------- | :---------------------------------------------------------------- |
+| **`StateTaxes`**   | `state_code`     | —                                 | Stores US state codes, names, and sales tax rates                 |
+| **`Users`**        | `user_id`        | `state_code` → `StateTaxes`       | Stores registered user profiles, hashed passwords, and home state |
+| **`Bills`**        | `bill_id`        | `user_id` → `Users`               | Stores bill totals, split mode, tax, tip, and entry timestamp     |
+| **`Participants`** | `participant_id` | `bill_id` → `Bills`               | Stores participant names and calculated owed amounts              |
+| **`Items`**        | `item_id`        | `participant_id` → `Participants` | Stores individual food/drink items for Per-Meal splits            |
 
 ---
 
 ## **🔌 RESTful API Endpoints**
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/states` | Fetches all US states and sales tax rates |
-| `POST` | `/api/register` | Creates a new user account and starts a session |
-| `POST` | `/api/login` | Authenticates an existing user |
-| `GET` | `/api/bills` | Retrieves saved bills (supports `?date=YYYY-MM-DD` and `?time=HH:MM`) |
-| `POST` | `/api/bills` | Saves an Equal or Per-Meal bill and its participant breakdown |
+| Method | Endpoint        | Description                                                             |
+| :----- | :-------------- | :---------------------------------------------------------------------- |
+| `GET`  | `/api/states`   | Fetches all US states and sales tax rates                               |
+| `POST` | `/api/register` | Creates a new user account with hashed password and starts a session    |
+| `POST` | `/api/login`    | Authenticates an existing user                                          |
+| `PUT`  | `/api/account`  | Updates username, email, home state, or password for the logged-in user |
+| `GET`  | `/api/bills`    | Retrieves saved bills (supports `?date=YYYY-MM-DD` and `?time=HH:MM`)   |
+| `POST` | `/api/bills`    | Saves an Equal or Per-Meal bill and its participant breakdown           |
 
 ---
 
