@@ -853,13 +853,19 @@
       document.getElementById("custom-tip-wrap").classList.add("hidden");
       document.getElementById("custom-tip").value = "";
 
-      document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
-      document.querySelectorAll(".field-error").forEach(el => el.classList.remove("visible"));
+      document.querySelectorAll(".input-error").forEach(el => {
+        el.classList.remove("input-error");
+      });
+      document.querySelectorAll(".field-error").forEach(el => {
+        el.classList.remove("visible");
+        el.style.display = "";
+      });
 
       const alertBox = document.getElementById("save-alert");
       if (alertBox) {
         alertBox.className = "alert";
         alertBox.textContent = "";
+        alertBox.style.display = "";
       }
 
       const receiptEl = document.getElementById("result-box") || document.getElementById("receipt-box");
