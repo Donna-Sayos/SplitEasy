@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://dsayos.pythonanywhere.com" target="_blank" rel="noopener noreferrer">
-    <img src="https://shields.io" alt="Live Demo">
+    <strong>🚀 Live Demo</strong>
   </a>
 </p>
 
