@@ -830,6 +830,11 @@
       document.getElementById("bill-title").value = "";
       document.getElementById("equal-subtotal").value = "";
 
+      const itemizedSub = document.getElementById("itemized-subtotal");
+      if (itemizedSub) {
+        itemizedSub.textContent = "$0.00";
+      }
+
       if (IS_GUEST) {
         document.getElementById("state-select").value = "";
       }
@@ -857,10 +862,11 @@
         alertBox.textContent = "";
       }
 
-      const receiptBox = document.getElementById("receipt-box");
-      if (receiptBox) {
-        receiptBox.classList.add("hidden");
+      const receiptEl = document.getElementById("result-box") || document.getElementById("receipt-box");
+      if (receiptEl) {
+        receiptEl.classList.add("hidden");
       }
+
       lastCalculation = null;
       resetSaveButton();
     }
