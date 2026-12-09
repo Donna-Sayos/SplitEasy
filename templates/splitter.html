@@ -827,31 +827,38 @@
     }
 
     function resetSplitterForm() {
-      document.getElementById("bill-title").value = "";
-      document.getElementById("equal-subtotal").value = "";
+      const titleEl = document.getElementById("bill-title");
+      if (titleEl) titleEl.value = "";
+
+      const subEl = document.getElementById("equal-subtotal");
+      if (subEl) subEl.value = "";
 
       const itemizedSub = document.getElementById("itemized-subtotal");
-      if (itemizedSub) {
-        itemizedSub.textContent = "$0.00";
-      }
+      if (itemizedSub) itemizedSub.textContent = "$0.00";
 
-      if (IS_GUEST) {
-        document.getElementById("state-select").value = "";
+      const stateSelect = document.getElementById("state-select");
+      const isGuestMode = document.body.dataset.isGuest === "true"
+      if (isGuestMode && stateSelect) {
+        stateSelect.value = "";
       }
 
       const container = document.getElementById("participants-container");
-      container.innerHTML = "";
-      addParticipant();
-      addParticipant();
+      if (container) {
+        container.innerHTML = "";
+        addParticipant();
+        addParticipant();
+      }
       if (document.activeElement) {
         document.activeElement.blur();
       }
 
       document.querySelectorAll(".tip-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.tip === "18");
+        b.classList.toggle("active", b.dataset.tip === "15");
       });
-      document.getElementById("custom-tip-wrap").classList.add("hidden");
-      document.getElementById("custom-tip").value = "";
+      const customTipWrap = document.getElementById("custom-tip-wrap");
+      if (customTipWrap) customTipWrap.classList.add("hidden");
+      const customTipInput = document.getElementById("custom-tip");
+      if (customTipInput) customTipInput.value = "";
 
       document.querySelectorAll(".input-error").forEach(el => {
         el.classList.remove("input-error");
@@ -876,6 +883,7 @@
       lastCalculation = null;
       resetSaveButton();
     }
+
 
     function formatReceiptDate(ts) {
       if (!ts) return "";
