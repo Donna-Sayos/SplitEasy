@@ -14,12 +14,9 @@
 **A full-stack group bill and meal splitter with US state sales tax, Equal & Per-Meal itemized splitting, Guest Mode, Light/Dark Mode, 1-click receipt summaries, and timestamped receipt history.**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Coming_Soon-019999">
-  <!-- Once deployed on PythonAnywhere, delete the line above and uncomment the block below:
-  <a href="https://YOUR_https://pythonanywhere.com" target="_blank" rel="noopener noreferrer">
+  <a href="https://dsayos.pythonanywhere.com" target="_blank" rel="noopener noreferrer">
     <img src="https://shields.io" alt="Live Demo">
   </a>
-  -->
 </p>
 
 </div>
