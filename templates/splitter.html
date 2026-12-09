@@ -166,8 +166,11 @@
       <div class="action-row {% if is_guest %}guest-actions{% endif %}">
         <button type="button" class="btn btn-primary" onclick="calculateSplit(true)">Calculate Split</button>
         {% if not is_guest %}
-          <button type="button" class="btn btn-secondary" onclick="saveBill()">Save Bill to History</button>
+          <button type="button" id="save-bill-btn" class="btn btn-secondary" onclick="saveBill()">Save Bill to History</button>
         {% endif %}
+      </div>
+      <div style="margin-top: 10px; text-align: center;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetSplitterForm()">Clear Form</button>
       </div>
     </section>
 
@@ -766,6 +769,14 @@
       copyReceiptSummary(normalized, btnEl);
     }
 
+    function resetSaveButton() {
+      const saveBtn = document.getElementById("save-bill-btn");
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Bill to History";
+      }
+    }
+
     async function saveBill() {
       const alertBox = document.getElementById("save-alert");
       alertBox.className = "alert";
@@ -777,21 +788,77 @@
         return;
       }
 
-      const res = await fetch("/api/bills", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(calc),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        alertBox.className = "alert success";
-        alertBox.textContent = "Bill saved to your history!";
-        loadHistory();
-      } else {
-        alertBox.className = "alert error";
-        alertBox.textContent = data.error || "Failed to save bill.";
+      const saveBtn = document.getElementById("save-bill-btn");
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
       }
+
+      try {
+        const res = await fetch("/api/bills", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(calc),
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          alertBox.className = "alert success";
+          alertBox.textContent = "Bill saved to your history!";
+          if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Saved ✓";
+          }
+          loadHistory();
+        } else {
+          alertBox.className = "alert error";
+          alertBox.textContent = data.error || "Failed to save bill.";
+          resetSaveButton();
+        }
+      } catch (err) {
+        alertBox.className = "alert error";
+        alertBox.textContent = "Network error while saving bill.";
+        resetSaveButton();
+      }
+    }
+
+    function resetSplitterForm() {
+      document.getElementById("bill-title").value = "";
+      document.getElementById("equal-subtotal").value = "";
+
+      if (IS_GUEST) {
+        document.getElementById("state-select").value = "";
+      }
+
+      const container = document.getElementById("participants-container");
+      container.innerHTML = "";
+      addParticipant();
+      addParticipant();
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+
+      document.querySelectorAll(".tip-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tip === "18");
+      });
+      document.getElementById("custom-tip-wrap").classList.add("hidden");
+      document.getElementById("custom-tip").value = "";
+
+      document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
+      document.querySelectorAll(".field-error").forEach(el => el.classList.remove("visible"));
+
+      const alertBox = document.getElementById("save-alert");
+      if (alertBox) {
+        alertBox.className = "alert";
+        alertBox.textContent = "";
+      }
+
+      const receiptBox = document.getElementById("receipt-box");
+      if (receiptBox) {
+        receiptBox.classList.add("hidden");
+      }
+      lastCalculation = null;
+      resetSaveButton();
     }
 
     function formatReceiptDate(ts) {
