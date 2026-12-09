@@ -348,6 +348,7 @@
     }
 
     function addParticipant() {
+      resetSaveButton();
       const container = document.getElementById("participants-container");
       const count = container.children.length + 1;
       const isItemized = splitMode === "itemized";
@@ -361,7 +362,7 @@
           <button type="button" class="btn btn-secondary btn-sm itemized-only ${isItemized ? "" : "hidden"}" onclick="addItemRow(this)">+ Add Item</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="removeParticipant(this)">×</button>
         </div>
-        <div class="items-container itemized-only ${isItemized ? "" : "hidden"}"></div>
+        <div class="items-list itemized-only ${isItemized ? "" : "hidden"}"></div>
       `;
       container.appendChild(div);
       if (isItemized) {
@@ -371,28 +372,31 @@
       recalculateIfVisible();
     }
 
-    function removeParticipant(btn) {
-      const container = document.getElementById("participants-container");
-      if (container.children.length <= 1) return;
-      btn.closest(".participant-box").remove();
-      if (splitMode === "itemized") updateItemizedSubtotal();
-      recalculateIfVisible();
-    }
-
     function addItemRow(btn, shouldFocus = true) {
+      resetSaveButton();
       const box = btn.closest(".participant-box");
       const list = box.querySelector(".items-list");
       const row = document.createElement("div");
       row.className = "item-row";
       row.innerHTML = `
-        <input type="text" class="item-name" placeholder="Food/Drink (e.g., Burger)" oninput="clearFieldError(this); recalculateIfVisible()" />
-        <input type="number" class="item-price" step="0.01" min="0" placeholder="14.50" oninput="clearFieldError(this); updateItemizedSubtotal(); recalculateIfVisible()" />
+        <input type="text" class="item-name" placeholder="Food/Drink" oninput="clearFieldError(this); updateItemizedSubtotal(); recalculateIfVisible()" />
+        <input type="number" class="item-price" placeholder="0.00" step="0.01" min="0" oninput="clearFieldError(this); updateItemizedSubtotal(); recalculateIfVisible()" />
         <button type="button" class="btn btn-secondary btn-sm" onclick="removeItemRow(this)">×</button>
       `;
       list.appendChild(row);
       if (shouldFocus) {
         row.querySelector(".item-name").focus();
       }
+      updateItemizedSubtotal();
+      recalculateIfVisible();
+    }
+
+    function removeParticipant(btn) {
+      const container = document.getElementById("participants-container");
+      if (container.children.length <= 1) return;
+      btn.closest(".participant-box").remove();
+      if (splitMode === "itemized") updateItemizedSubtotal();
+      recalculateIfVisible();
     }
 
     function removeItemRow(btn) {
