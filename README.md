@@ -27,7 +27,7 @@
   <tr>
     <td align="center" width="50%">
       <strong>Sign In &amp; Guest Mode</strong><br><br>
-      <img src="screenshots/login.jpeg" alt="SplitEasy Sign In and Guest Mode" width="100%">
+      <img src="screenshots/login.jpeg" alt="SplitEasy Sign In and Guest Mode" width="100%" height="335">
     </td>
     <td align="center" width="50%">
       <strong>Split Calculator &amp; Receipt Dashboard</strong><br><br>
