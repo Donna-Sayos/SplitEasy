@@ -23,6 +23,14 @@
 
 ---
 
+<p align="center">
+  <img src="screenshots/login.png" alt="SplitEasy Sign In and Guest Mode" width="48%">
+  &nbsp;&nbsp;
+  <img src="screenshots/dashboard.png" alt="SplitEasy Calculator and Receipt Dashboard" width="48%">
+</p>
+
+---
+
 ## **✨ Core Features**
 
 - **⚡ Instant Guest Mode:** Jump straight into calculating splits without creating an account, with selectable US state sales tax rates and zero background IP tracking.
