@@ -24,9 +24,9 @@
 ---
 
 <p align="center">
-  <img src="screenshots/login.png" alt="SplitEasy Sign In and Guest Mode" width="48%">
+  <img src="screenshots/login.png" alt="SplitEasy Sign In and Guest Mode" width="50%">
   &nbsp;&nbsp;
-  <img src="screenshots/dashboard.png" alt="SplitEasy Calculator and Receipt Dashboard" width="48%">
+  <img src="screenshots/dashboard.png" alt="SplitEasy Calculator and Receipt Dashboard" width="50%">
 </p>
 
 ---
