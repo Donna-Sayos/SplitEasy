@@ -23,11 +23,18 @@
 
 ---
 
-<p align="center">
-  <img src="screenshots/login.jpeg" alt="SplitEasy Sign In and Guest Mode" width="50%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dashboard.jpeg" alt="SplitEasy Calculator and Receipt Dashboard" width="50%">
-</p>
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <strong>Sign In &amp; Guest Mode</strong><br><br>
+      <img src="screenshots/login.jpeg" alt="SplitEasy Sign In and Guest Mode" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <strong>Split Calculator &amp; Receipt Dashboard</strong><br><br>
+      <img src="screenshots/dashboard.jpeg" alt="SplitEasy Calculator and Receipt Dashboard" width="100%">
+    </td>
+  </tr>
+</table>
 
 ---
 
