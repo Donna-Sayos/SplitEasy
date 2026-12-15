@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://dsayos.pythonanywhere.com" target="_blank" rel="noopener noreferrer">
-    <strong>🚀 Live Demo</strong>
+    <strong>🚀 Live Demo URL</strong>
   </a>
 </p>
 
