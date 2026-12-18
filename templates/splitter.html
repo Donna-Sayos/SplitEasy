@@ -257,6 +257,154 @@
   {% endif %}
 
   <script>
+    /* ---------- Scrollable custom dropdown (replaces native <select> popup) ---------- */
+    function enhanceSelect(select) {
+      if (!select || select.dataset.enhanced) return;
+      select.dataset.enhanced = "1";
+
+      const wrap = document.createElement("div");
+      wrap.className = "cs-wrap";
+      select.parentNode.insertBefore(wrap, select);
+
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "cs-toggle";
+      toggle.setAttribute("aria-haspopup", "listbox");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.innerHTML = '<span class="cs-label"></span>';
+      const label = toggle.firstChild;
+
+      const list = document.createElement("ul");
+      list.className = "cs-list";
+      list.setAttribute("role", "listbox");
+      list.hidden = true;
+
+      wrap.append(toggle, list, select);
+      select.classList.add("cs-native");
+      select.tabIndex = -1;
+
+      let activeIdx = -1;
+      let typed = "";
+      let typedTimer;
+
+      const clean = (t) => t.replace(/\s+/g, " ").trim();
+
+      function syncLabel() {
+        const opt = select.options[select.selectedIndex];
+        label.textContent = opt ? clean(opt.textContent) : "";
+        toggle.classList.toggle("placeholder", !select.value);
+        list.querySelectorAll(".cs-option").forEach((li, i) => {
+          li.classList.toggle("selected", i === select.selectedIndex);
+        });
+      }
+
+      function build() {
+        list.innerHTML = "";
+        Array.from(select.options).forEach((opt, i) => {
+          const li = document.createElement("li");
+          li.className = "cs-option";
+          li.setAttribute("role", "option");
+          li.textContent = clean(opt.textContent);
+          li.addEventListener("mousedown", (e) => e.preventDefault());
+          li.addEventListener("click", () => choose(i));
+          list.appendChild(li);
+        });
+        syncLabel();
+      }
+
+      function setActive(i, scroll = true) {
+        const items = list.children;
+        if (!items.length) return;
+        activeIdx = Math.max(0, Math.min(items.length - 1, i));
+        Array.from(items).forEach((li, idx) => li.classList.toggle("active", idx === activeIdx));
+        if (scroll) items[activeIdx].scrollIntoView({ block: "nearest" });
+      }
+
+      function open() {
+        if (!list.hidden) return;
+        const rect = toggle.getBoundingClientRect();
+        const below = window.innerHeight - rect.bottom;
+        wrap.classList.toggle("drop-up", below < 260 && rect.top > below);
+        list.hidden = false;
+        wrap.classList.add("open");
+        toggle.setAttribute("aria-expanded", "true");
+        setActive(select.selectedIndex < 0 ? 0 : select.selectedIndex);
+      }
+
+      function close() {
+        list.hidden = true;
+        wrap.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+
+      function choose(i) {
+        select.selectedIndex = i;
+        syncLabel();
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        close();
+        toggle.focus();
+      }
+
+      toggle.addEventListener("click", () => (list.hidden ? open() : close()));
+
+      toggle.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (list.hidden) open();
+          else setActive(activeIdx + (e.key === "ArrowDown" ? 1 : -1));
+        } else if (e.key === "Enter" || e.key === " ") {
+          if (!list.hidden && typed === "") {
+            e.preventDefault();
+            choose(activeIdx);
+          } else if (list.hidden) {
+            e.preventDefault();
+            open();
+          }
+        } else if (e.key === "Escape") {
+          close();
+        } else if (e.key === "Tab") {
+          close();
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+          // type-ahead: typing "NE" jumps to the first option starting with it
+          typed += e.key.toLowerCase();
+          clearTimeout(typedTimer);
+          typedTimer = setTimeout(() => (typed = ""), 700);
+          const idx = Array.from(select.options).findIndex(
+            (o) => clean(o.textContent).toLowerCase().startsWith(typed)
+          );
+          if (idx >= 0) {
+            if (list.hidden) open();
+            setActive(idx);
+          }
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!wrap.contains(e.target)) close();
+      });
+
+      // Keep the custom UI in sync when code does `select.value = "..."`
+      const proto = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+      Object.defineProperty(select, "value", {
+        get() { return proto.get.call(this); },
+        set(v) { proto.set.call(this, v); syncLabel(); },
+      });
+
+      // Mirror the red error state, rebuild if options change (e.g. loaded via fetch)
+      new MutationObserver(() => {
+        toggle.classList.toggle("input-error", select.classList.contains("input-error"));
+      }).observe(select, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(build).observe(select, { childList: true });
+
+      select.addEventListener("focus", () => toggle.focus());
+      select.addEventListener("change", syncLabel);
+      build();
+    }
+
+    function initCustomSelects() {
+      document.querySelectorAll("select").forEach(enhanceSelect);
+    }
+
     const IS_GUEST = document.body.dataset.isGuest === "true";
     let splitMode = "equal";
     let selectedTip = 15;
@@ -1129,6 +1277,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+      initCustomSelects();
       syncThemeButton();
       if (!IS_GUEST) {
         loadHistory();

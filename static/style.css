@@ -1054,3 +1054,157 @@ select[size]::-webkit-scrollbar-thumb:hover {
   font-weight: 800;
   margin: 0;
 }
+
+/* CUSTOM SELECT (scrollable dropdown) START */
+.cs-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cs-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.cs-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-align: left;
+  background: #ffffff;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cs-toggle .cs-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cs-toggle.placeholder .cs-label {
+  color: var(--muted);
+}
+
+.cs-toggle::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.cs-wrap.open .cs-toggle::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.cs-toggle:focus,
+.cs-wrap.open .cs-toggle {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(87, 76, 67, 0.1);
+}
+
+.cs-toggle.input-error {
+  border-color: var(--danger);
+  background-color: #fdf8f8;
+}
+
+.cs-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  max-height: 240px;      /* change this to make the list taller/shorter */
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(44, 42, 39, 0.16);
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+
+.cs-wrap.drop-up .cs-list {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.cs-list[hidden] {
+  display: none;
+}
+
+.cs-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cs-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cs-list::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 4px;
+}
+
+.cs-list::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+.cs-option {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.93rem;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.cs-option.active {
+  background: var(--accent);
+}
+
+.cs-option.selected {
+  font-weight: 700;
+}
+
+.cs-option.selected::before {
+  content: "✓ ";
+}
+
+[data-theme="dark"] .cs-toggle {
+  background-color: var(--card);
+}
+
+[data-theme="dark"] .cs-toggle:focus,
+[data-theme="dark"] .cs-wrap.open .cs-toggle {
+  box-shadow: 0 0 0 3px rgba(229, 224, 216, 0.12);
+}
+
+[data-theme="dark"] .cs-toggle.input-error {
+  background-color: var(--card);
+}
+/* CUSTOM SELECT (scrollable dropdown) END */
